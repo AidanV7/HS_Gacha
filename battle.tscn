@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://drqyfrhaylbwf"]
 
-[ext_resource type="Script" uid="uid://dgw4c4bp3xs1n" path="res://scripts/GridManager.gd" id="1_oxp8w"]
-[ext_resource type="Script" uid="uid://b0hmxuf3oia7w" path="res://scripts/Player.gd" id="2_7sfm4"]
-[ext_resource type="Resource" uid="uid://dnoux1qo2kson" path="res://scripts/MeleeCharacter.tres" id="3_6t8i5"]
-[ext_resource type="Script" uid="uid://bxvb7igj31ise" path="res://scripts/Enemy.gd" id="3_7sfm4"]
-[ext_resource type="Script" uid="uid://da2aqu5suff33" path="res://scripts/BattleUI.gd" id="4_i431l"]
+[ext_resource type="Script" uid="uid://dgw4c4bp3xs1n" path="res://scripts/Battle/GridManager.gd" id="1_oxp8w"]
+[ext_resource type="Script" uid="uid://b0hmxuf3oia7w" path="res://scripts/Battle/Player.gd" id="2_7sfm4"]
+[ext_resource type="Resource" uid="uid://dnoux1qo2kson" path="res://scripts/Battle/MeleeCharacter.tres" id="3_6t8i5"]
+[ext_resource type="Script" uid="uid://bxvb7igj31ise" path="res://scripts/Battle/Enemy.gd" id="3_7sfm4"]
+[ext_resource type="Script" uid="uid://da2aqu5suff33" path="res://scripts/Battle/BattleUI.gd" id="4_i431l"]
 
 [node name="Battle" type="Node2D" unique_id=64606234]
 
@@ -47,6 +47,7 @@ visible = false
 anchors_preset = -1
 anchor_left = -0.046006944
 anchor_top = 0.0030864198
+anchor_bottom = 0.0030864198
 offset_left = 1058.0
 offset_top = 582.0
 offset_right = 1148.0

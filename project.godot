@@ -11,12 +11,13 @@ config_version=5
 [application]
 
 config/name="HS_Gatch"
-run/main_scene="uid://drqyfrhaylbwf"
+run/main_scene="uid://4t4wji2us8dm"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [display]
 
+window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

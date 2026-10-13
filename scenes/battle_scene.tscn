@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://c03k27nowlda4"]
+
+[ext_resource type="Script" uid="uid://smoes3xm4cx6" path="res://scripts/Overworld/battle_scene.gd" id="1_idkgt"]
+
+[node name="BattleScene" type="Control" unique_id=1298378546]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_idkgt")

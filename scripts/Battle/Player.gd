@@ -2,12 +2,12 @@
 extends Node2D
 
 @export var character_data: CharacterData
-@export var movement_speed := 150.0
+@export var movement_speed: float = 150.0
 
-var health := 100
-var grid_position := Vector2i(1, 2)
-var target_position := Vector2.ZERO
-var moving := false
+var health: int = 100
+var grid_position: Vector2i = Vector2i(1, 2)
+var target_position: Vector2 = Vector2.ZERO
+var moving: bool = false
 
 
 func _ready() -> void:
@@ -41,19 +41,29 @@ func move_to_cell(cell: Vector2i) -> void:
 	if character_data == null or moving:
 		return
 
-	if cell.x < 0 or cell.x >= 8 or cell.y < 0 or cell.y >= 6:
+	var grid_manager: Node = get_parent().get_node_or_null("GridManager")
+
+	if grid_manager == null:
 		return
 
-	var enemy = get_parent().get_node_or_null("Enemy")
-
-	if enemy != null and cell == enemy.grid_position:
-		print("That square is occupied by the enemy.")
+	if not grid_manager.is_walkable(cell):
+		print("That cell is blocked or outside the map.")
 		return
 
-	var distance = (
-		abs(cell.x - grid_position.x)
-		+ abs(cell.y - grid_position.y)
+	var enemy: Node = get_parent().get_node_or_null("Enemy")
+
+	if enemy != null and is_instance_valid(enemy):
+		if cell == enemy.grid_position:
+			print("That square is occupied by the enemy.")
+			return
+
+	var distance: int = (
+		absi(cell.x - grid_position.x)
+		+ absi(cell.y - grid_position.y)
 	)
+
+	if distance == 0:
+		return
 
 	if distance <= character_data.movement_range:
 		grid_position = cell
@@ -64,11 +74,23 @@ func move_to_cell(cell: Vector2i) -> void:
 		print("That square is too far away.")
 
 
-func attack_enemy(enemy) -> void:
+func attack_enemy(enemy: Node) -> void:
 	if character_data == null or not is_instance_valid(enemy):
 		return
 
-	var damage = max(1, character_data.attack - enemy.defense)
+	var distance: int = (
+		absi(enemy.grid_position.x - grid_position.x)
+		+ absi(enemy.grid_position.y - grid_position.y)
+	)
+
+	if distance > 1:
+		print("Enemy is too far away to attack.")
+		return
+
+	var damage: int = maxi(
+		1,
+		character_data.attack - enemy.defense
+	)
 
 	print(character_data.character_name, " attacks enemy!")
 	print("Damage: ", damage)
@@ -80,8 +102,12 @@ func take_damage(amount: int) -> void:
 	if character_data == null:
 		return
 
-	var damage = max(1, amount - character_data.defense)
-	health -= damage
+	var damage: int = maxi(
+		1,
+		amount - character_data.defense
+	)
+
+	health = maxi(health - damage, 0)
 
 	print(
 		character_data.character_name,
@@ -111,16 +137,19 @@ func update_position() -> void:
 
 
 func get_target_world_position() -> Vector2:
-	return get_parent().get_node(
-        "GridManager"
-	).get_rotated_world_position(grid_position)
+	var grid_manager: Node = get_parent().get_node_or_null("GridManager")
+
+	if grid_manager == null:
+		return position
+
+	return grid_manager.get_rotated_world_position(grid_position)
 
 
 func _draw() -> void:
-	draw_circle(Vector2(0, -20), 20, Color.YELLOW)
+	draw_circle(Vector2(0, -20), 20.0, Color.YELLOW)
 	draw_circle(
 		Vector2(0, -20),
-		20,
+		20.0,
 		Color(0.1, 0.1, 0.1),
 		false,
 		3.0

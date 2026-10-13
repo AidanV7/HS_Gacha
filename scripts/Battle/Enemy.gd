@@ -1,14 +1,14 @@
 
 extends Node2D
 
-@export var max_health := 50
-@export var attack := 10
-@export var defense := 5
-@export var movement_speed := 65.0
+@export var max_health: int = 50
+@export var attack: int = 10
+@export var defense: int = 5
+@export var movement_speed: float = 65.0
 
-var health := 50
-var grid_position := Vector2i(5, 3)
-var moving := false
+var health: int = 50
+var grid_position: Vector2i = Vector2i(5, 3)
+var moving: bool = false
 
 
 func _ready() -> void:
@@ -18,16 +18,24 @@ func _ready() -> void:
 
 
 func update_position() -> void:
-	position = get_parent().get_node(
-        "GridManager"
-	).get_rotated_world_position(grid_position)
+	var grid_manager: Node = get_parent().get_node_or_null("GridManager")
+
+	if grid_manager == null:
+		return
+
+	position = grid_manager.get_rotated_world_position(grid_position)
 
 
-func move_toward_player(player) -> void:
+func move_toward_player(player: Node2D) -> void:
 	if moving or not is_instance_valid(player):
 		return
 
-	var difference = player.grid_position - grid_position
+	var grid_manager: Node = get_parent().get_node_or_null("GridManager")
+
+	if grid_manager == null:
+		return
+
+	var difference: Vector2i = player.grid_position - grid_position
 	var possible_moves: Array[Vector2i] = []
 
 	if abs(difference.x) >= abs(difference.y):
@@ -51,17 +59,20 @@ func move_toward_player(player) -> void:
 				grid_position + Vector2i(signi(difference.x), 0)
 			)
 
-	var next_cell := grid_position
+	var next_cell: Vector2i = grid_position
 
-	for candidate in possible_moves:
-		if candidate.x < 0 or candidate.x >= 8:
-			continue
-
-		if candidate.y < 0 or candidate.y >= 6:
+	for candidate: Vector2i in possible_moves:
+		if not grid_manager.is_walkable(candidate):
 			continue
 
 		if candidate == player.grid_position:
 			continue
+
+		var other_enemy: Node = get_parent().get_node_or_null("Enemy")
+
+		if other_enemy != null and other_enemy != self:
+			if candidate == other_enemy.grid_position:
+				continue
 
 		next_cell = candidate
 		break
@@ -73,19 +84,18 @@ func move_toward_player(player) -> void:
 	grid_position = next_cell
 	moving = true
 
-	var grid_manager = get_parent().get_node("GridManager")
-	var target_position = grid_manager.get_rotated_world_position(
-		grid_position
+	var target_world_position: Vector2 = (
+		grid_manager.get_rotated_world_position(grid_position)
 	)
 
-	var distance = position.distance_to(target_position)
-	var duration = distance / maxf(movement_speed, 1.0)
+	var distance: float = position.distance_to(target_world_position)
+	var duration: float = distance / maxf(movement_speed, 1.0)
 
-	var tween = create_tween()
+	var tween: Tween = create_tween()
 	tween.tween_property(
 		self,
 		"position",
-		target_position,
+		target_world_position,
 		duration
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
@@ -96,8 +106,8 @@ func move_toward_player(player) -> void:
 
 
 func take_damage(amount: int) -> void:
-	var damage = max(1, amount - defense)
-	health -= damage
+	var damage: int = maxi(1, amount - defense)
+	health = maxi(health - damage, 0)
 
 	print(
 		"Enemy took ",
@@ -120,10 +130,10 @@ func die() -> void:
 
 
 func _draw() -> void:
-	draw_circle(Vector2(0, -20), 20, Color.RED)
+	draw_circle(Vector2(0, -20), 20.0, Color.RED)
 	draw_circle(
 		Vector2(0, -20),
-		20,
+		20.0,
 		Color(0.1, 0.1, 0.1),
 		false,
 		3.0
