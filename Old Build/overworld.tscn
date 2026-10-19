@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cqb0gros4retv"]
+
+[ext_resource type="Script" uid="uid://dih81seo1v8pl" path="res://Old Build/scripts/Overworld/overworld.gd" id="1_wcahd"]
+
+[node name="Overworld" type="Node2D" unique_id=357390596]
+script = ExtResource("1_wcahd")

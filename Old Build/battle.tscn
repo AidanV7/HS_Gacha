@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dmlamnlic7cpe"]
+
+[ext_resource type="Script" uid="uid://dqammcjqvcjoc" path="res://Old Build/scripts/grid_battle.gd" id="1_7iflr"]
+
+[node name="Battle" type="Node2D" unique_id=1507419327]
+script = ExtResource("1_7iflr")
