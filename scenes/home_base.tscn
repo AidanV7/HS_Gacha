@@ -2,10 +2,11 @@
 
 [ext_resource type="Texture2D" uid="uid://ctnvjsfooq31s" path="res://Assests/backgrounds/empty_room.png" id="1_fm3wt"]
 [ext_resource type="Script" uid="uid://cjjrv20b8yni8" path="res://scripts/home_base.gd" id="1_oik7h"]
+[ext_resource type="PackedScene" uid="uid://36yjero44kyc" path="res://scenes/main_menu.tscn" id="2_djn56"]
 [ext_resource type="Texture2D" uid="uid://cfq2ckfsqm4xh" path="res://Assests/backgrounds/Broken Window.png" id="3_jwt77"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1q4ve"]
-size = Vector2(75.67505, 101.50017)
+size = Vector2(121.0914, 106.122025)
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_v8fdo"]
 radius = 21.0
@@ -15,6 +16,7 @@ height = 74.0
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("1_oik7h")
+main_menu_scene = ExtResource("2_djn56")
 
 [node name="Room" type="Sprite2D" parent="." unique_id=334396204]
 position = Vector2(575, 321)
@@ -29,7 +31,7 @@ scale = Vector2(0.14967753, 0.15555556)
 texture = ExtResource("3_jwt77")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BrokenWindow" unique_id=294581552]
-position = Vector2(749.00006, 186.00002)
+position = Vector2(743.99994, 189.49995)
 rotation = 0.40142572
 shape = SubResource("RectangleShape2D_1q4ve")
 
