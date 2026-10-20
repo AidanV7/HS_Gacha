@@ -4,28 +4,54 @@
 
 [node name="MainMenu" type="Control" unique_id=1228767503]
 layout_mode = 3
-anchors_preset = 0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1_l6cm7")
 
-[node name="TextureRect" type="TextureRect" parent="." unique_id=1979010140]
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+[node name="Background" type="TextureRect" parent="." unique_id=248256887]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="TextureRect" unique_id=1386566833]
-visible = false
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=574077250]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="Button" type="Button" parent="TextureRect/VBoxContainer" unique_id=800090374]
+[node name="MenuPanel" type="PanelContainer" parent="CenterContainer" unique_id=1776517547]
 layout_mode = 2
 
-[node name="Button2" type="Button" parent="TextureRect/VBoxContainer" unique_id=361005797]
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/MenuPanel" unique_id=1688973100]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=1461167006]
 layout_mode = 2
 
-[node name="Button3" type="Button" parent="TextureRect/VBoxContainer" unique_id=2142415666]
+[node name="NewGameButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=250961284]
 layout_mode = 2
+text = "NEW GAME"
 
-[node name="Button4" type="Button" parent="TextureRect/VBoxContainer" unique_id=1230893140]
+[node name="LoadGameButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=2088181481]
+layout_mode = 2
+text = "LOAD GAME"
+
+[node name="SettingsButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=973617042]
+layout_mode = 2
+text = "SETTINGS"
+
+[node name="QuitButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=1292180585]
+layout_mode = 2
+text = "QUIT"
+
+[node name="StatusLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=12716718]
 layout_mode = 2
