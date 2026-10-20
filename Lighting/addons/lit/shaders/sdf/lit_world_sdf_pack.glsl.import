@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://n4ap1lwhb0rh"
+path="res://.godot/imported/lit_world_sdf_pack.glsl-0adbeec2acd06b1f16327899bb02db44.res"
+
+[deps]
+
+source_file="res://Lighting/addons/lit/shaders/sdf/lit_world_sdf_pack.glsl"
+dest_files=["res://.godot/imported/lit_world_sdf_pack.glsl-0adbeec2acd06b1f16327899bb02db44.res"]
+
+[params]
+
