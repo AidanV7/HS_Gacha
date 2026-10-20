@@ -1,13 +1,11 @@
 [gd_scene format=3 uid="uid://36yjero44kyc"]
 
 [ext_resource type="Script" uid="uid://cl8vixet0cb5c" path="res://scripts/main_menu.gd" id="1_l6cm7"]
-[ext_resource type="PackedScene" uid="uid://cvadtje8sqe5o" path="res://scenes/home_base.tscn" id="2_ekxnf"]
 
 [node name="MainMenu" type="Control" unique_id=1228767503]
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("1_l6cm7")
-home_base_scene = ExtResource("2_ekxnf")
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=1979010140]
 layout_mode = 0
@@ -15,6 +13,7 @@ offset_right = 40.0
 offset_bottom = 40.0
 
 [node name="VBoxContainer" type="VBoxContainer" parent="TextureRect" unique_id=1386566833]
+visible = false
 layout_mode = 0
 offset_right = 40.0
 offset_bottom = 40.0

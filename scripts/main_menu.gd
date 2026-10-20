@@ -1,7 +1,7 @@
 
 extends Control
 
-@export var home_base_scene: PackedScene
+const HOME_BASE_PATH := "res://scenes/home_base.tscn"
 
 const BG_COLOR := Color("#171323")
 const PINK := Color("#ff335f")
@@ -36,45 +36,25 @@ func _build_background() -> void:
 
 	var screen_size := get_viewport_rect().size
 
-	_add_polygon(
-		"PinkShape",
-		PackedVector2Array([
-			Vector2(0, 0),
-			Vector2(330, 0),
-			Vector2(0, 240)
-		]),
-		PINK
-	)
+	_add_polygon("PinkShape", PackedVector2Array([
+		Vector2(0, 0), Vector2(330, 0), Vector2(0, 240)
+	]), PINK)
 
-	_add_polygon(
-		"CyanShape",
-		PackedVector2Array([
-			Vector2(0, 0),
-			Vector2(150, 0),
-			Vector2(0, 150)
-		]),
-		CYAN
-	)
+	_add_polygon("CyanShape", PackedVector2Array([
+		Vector2(0, 0), Vector2(150, 0), Vector2(0, 150)
+	]), CYAN)
 
-	_add_polygon(
-		"PurpleShape",
-		PackedVector2Array([
-			Vector2(screen_size.x, screen_size.y),
-			Vector2(screen_size.x - 300, screen_size.y),
-			Vector2(screen_size.x, screen_size.y - 220)
-		]),
-		PURPLE
-	)
+	_add_polygon("PurpleShape", PackedVector2Array([
+		Vector2(screen_size.x, screen_size.y),
+		Vector2(screen_size.x - 300, screen_size.y),
+		Vector2(screen_size.x, screen_size.y - 220)
+	]), PURPLE)
 
-	_add_polygon(
-		"YellowShape",
-		PackedVector2Array([
-			Vector2(screen_size.x, screen_size.y),
-			Vector2(screen_size.x - 130, screen_size.y),
-			Vector2(screen_size.x, screen_size.y - 130)
-		]),
-		YELLOW
-	)
+	_add_polygon("YellowShape", PackedVector2Array([
+		Vector2(screen_size.x, screen_size.y),
+		Vector2(screen_size.x - 130, screen_size.y),
+		Vector2(screen_size.x, screen_size.y - 130)
+	]), YELLOW)
 
 	for i in range(5):
 		var line := ColorRect.new()
@@ -266,8 +246,7 @@ func _build_settings() -> void:
 	fullscreen_button = CheckButton.new()
 	fullscreen_button.text = "FULLSCREEN"
 	fullscreen_button.button_pressed = (
-		DisplayServer.window_get_mode()
-		== DisplayServer.WINDOW_MODE_FULLSCREEN
+		DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	)
 	fullscreen_button.toggled.connect(_on_fullscreen_toggled)
 	layout.add_child(fullscreen_button)
@@ -285,14 +264,10 @@ func _show_main_menu() -> void:
 
 
 func _on_new_game_pressed() -> void:
-	if home_base_scene == null:
-		status_label.text = "Home base scene is not assigned."
-		return
-
-	var error := get_tree().change_scene_to_packed(home_base_scene)
-
+	status_label.text = "Loading home base..."
+	var error := get_tree().change_scene_to_file(HOME_BASE_PATH)
 	if error != OK:
-		status_label.text = "Could not open the home base scene."
+		status_label.text = "Could not load: " + HOME_BASE_PATH
 
 
 func _on_load_game_pressed() -> void:
@@ -311,24 +286,19 @@ func _on_settings_back_pressed() -> void:
 
 func _on_volume_changed(value: float) -> void:
 	var bus_index := AudioServer.get_bus_index("Master")
+	if bus_index < 0:
+		return
 
-	if bus_index >= 0:
-		if value <= 0.0:
-			AudioServer.set_bus_mute(bus_index, true)
-		else:
-			AudioServer.set_bus_mute(bus_index, false)
-			AudioServer.set_bus_volume_linear(bus_index, value)
+	AudioServer.set_bus_mute(bus_index, value <= 0.0)
+	if value > 0.0:
+		AudioServer.set_bus_volume_linear(bus_index, value)
 
 
 func _on_fullscreen_toggled(enabled: bool) -> void:
 	if enabled:
-		DisplayServer.window_set_mode(
-			DisplayServer.WINDOW_MODE_FULLSCREEN
-		)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	else:
-		DisplayServer.window_set_mode(
-			DisplayServer.WINDOW_MODE_WINDOWED
-		)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 
 
 func _on_quit_pressed() -> void:
