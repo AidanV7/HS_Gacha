@@ -4,22 +4,24 @@ extends Control
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle_scene.tscn")
 
 var stages: Array[Dictionary] = [
-	{"name": "BROKEN KINGDOM", "enemy": "Spider", "terrain": "ruins"},
-	{"name": "THE DEEP", "enemy": "Cave Beast", "terrain": "cave"},
-	{"name": "ETERNAL STRIFE", "enemy": "Forest Stalker", "terrain": "forest"}
+	{"name": "BROKEN KINGDOM", "enemy": "Imp", "terrain": "ruins"},
+	{"name": "THE DEEP", "enemy": "Archer-kind", "terrain": "deep"},
+	{"name": "ETERNAL STRIFE", "enemy": "Lusus Brute", "terrain": "forest"},
+	{"name": "THE WILD PATH", "enemy": "Crawler", "terrain": "forest"}
 ]
 
 var battle_instance: Control = null
 
 
 func _ready() -> void:
+	show()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_menu()
 
 
 func _build_menu() -> void:
 	for child in get_children():
-		child.queue_free()
+		child.free()
 
 	var background := ColorRect.new()
 	background.name = "Background"
@@ -52,15 +54,12 @@ func _build_menu() -> void:
 	subtitle.add_theme_color_override("font_color", Color("#a18bcf"))
 	layout.add_child(subtitle)
 
-	for i in range(stages.size()):
-		var stage: Dictionary = stages[i]
-
+	for stage in stages:
 		var button := Button.new()
 		button.text = str(stage["name"])
 		button.custom_minimum_size = Vector2(520, 70)
 		button.add_theme_font_size_override("font_size", 24)
 		button.pressed.connect(_on_stage_selected.bind(stage))
-
 		layout.add_child(button)
 
 
@@ -75,15 +74,8 @@ func _on_stage_selected(stage: Dictionary) -> void:
 		return
 
 	battle_instance = instance
+	battle_instance.battle_finished.connect(_on_battle_finished)
 
-	# Listen for the battle screen's return signal.
-	if not battle_instance.battle_finished.is_connected(_on_battle_finished):
-		battle_instance.battle_finished.connect(_on_battle_finished)
-
-	# Hide the stage menu instead of deleting it.
-	hide()
-
-	# Add the battle to the root so it fills the game window.
 	get_tree().root.add_child(battle_instance)
 	battle_instance.setup_stage(stage)
 
@@ -93,9 +85,5 @@ func _on_battle_finished(_result: String) -> void:
 		battle_instance.queue_free()
 
 	battle_instance = null
-
-	# Restore the existing stage selection menu.
 	show()
 	move_to_front()
-
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

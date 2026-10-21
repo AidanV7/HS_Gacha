@@ -1,12 +1,8 @@
 [gd_scene format=3 uid="uid://u0fen53703jv"]
 
-[ext_resource type="Script" uid="uid://x6on5sbrsqs6" path="res://scripts/stage_select.gd" id="1"]
+[ext_resource type="Script" uid="uid://x6on5sbrsqs6" path="res://scripts/stage_select.gd" id="1_tne6o"]
 
-[node name="stage_select" type="Control" unique_id=1297369064]
+[node name="StageSelect" type="Control" unique_id=540550779]
 layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("1")
+anchors_preset = 0
+script = ExtResource("1_tne6o")
