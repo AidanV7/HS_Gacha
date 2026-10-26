@@ -41,9 +41,13 @@ horizontal_alignment = 1
 layout_mode = 2
 text = "RESUME"
 
-[node name="FurnitureButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=1013141281]
+[node name="SaveButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=1170173657]
 layout_mode = 2
-text = "FURNITURE"
+text = "SAVE GAME"
+
+[node name="LoadButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=1013141281]
+layout_mode = 2
+text = "LOAD GAME"
 
 [node name="SettingsButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=1583013939]
 layout_mode = 2

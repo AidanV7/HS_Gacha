@@ -1,7 +1,7 @@
-
 extends Control
 
 const HOME_BASE_PATH := "res://scenes/home_base.tscn"
+const BATTLE_SCENE_PATH := "res://scenes/battle_scene.tscn"
 
 var new_game_button: Button
 var load_game_button: Button
@@ -20,12 +20,15 @@ func _ready() -> void:
 	if new_game_button == null:
 		push_error("MainMenu: Add a Button named NewGameButton.")
 		return
+
 	if load_game_button == null:
 		push_error("MainMenu: Add a Button named LoadGameButton.")
 		return
+
 	if settings_button == null:
 		push_error("MainMenu: Add a Button named SettingsButton.")
 		return
+
 	if quit_button == null:
 		push_error("MainMenu: Add a Button named QuitButton.")
 		return
@@ -35,22 +38,43 @@ func _ready() -> void:
 	settings_button.pressed.connect(_on_settings_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
 
+	load_game_button.disabled = not SaveManager.has_battle_save()
+
 
 func _on_new_game_pressed() -> void:
 	if status_label != null:
-		status_label.text = "Starting game..."
+		status_label.text = "Starting a new game..."
+
+	SaveManager.start_new_game()
 
 	var error := get_tree().change_scene_to_file(HOME_BASE_PATH)
+
 	if error != OK:
 		if status_label != null:
 			status_label.text = "Could not load the home base."
+
 		push_error("Failed to load: " + HOME_BASE_PATH)
 
 
 func _on_load_game_pressed() -> void:
-	if status_label != null:
-		status_label.text = "Loading saved games is not implemented yet."
+	if not SaveManager.has_battle_save():
+		if status_label != null:
+			status_label.text = "No saved game found."
+		return
 
+	if status_label != null:
+		status_label.text = "Loading home base..."
+
+	SaveManager.load_on_next_battle = false
+
+	var error := get_tree().change_scene_to_file(
+		"res://scenes/home_base.tscn"
+	)
+
+	if error != OK:
+		if status_label != null:
+			status_label.text = "Could not load home base."
+		push_error("Could not load home base scene.")
 
 func _on_settings_pressed() -> void:
 	if status_label != null:
