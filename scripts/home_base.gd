@@ -4,12 +4,15 @@ const STAGE_SELECT_PATH := "res://scenes/stage_select.tscn"
 const MAIN_MENU_PATH := "res://scenes/main_menu.tscn"
 const PAUSE_MENU_SCENE: PackedScene = preload("res://scenes/pause_menu.tscn")
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player_character.tscn")
+const NPC_SCENE: PackedScene = preload("res://scenes/npc.tscn")
+const DIALOGUE_BOX_SCENE: PackedScene = preload("res://scenes/dialogue_box.tscn")
 
 @export var move_speed: float = 220.0
 @export var window_position_ratio: Vector2 = Vector2(0.63, 0.46)
 @export var window_interaction_distance: float = 145.0
 @export var wardrobe_position_ratio: Vector2 = Vector2(0.30, 0.48)
 @export var wardrobe_interaction_distance: float = 125.0
+@export var npc_position_ratio: Vector2 = Vector2(0.68, 0.70)
 
 const WHITE := Color("#f4efff")
 
@@ -26,10 +29,14 @@ var status_label: Label
 var pause_menu: Control
 var window_area: Area2D
 var wardrobe_area: Area2D
+var npc: Node2D
+var dialogue_box: CanvasLayer
 
 var menu_open := false
 var player_near_window := false
 var player_near_wardrobe := false
+var player_near_npc := false
+var dialogue_open := false
 
 
 func _ready() -> void:
@@ -38,6 +45,8 @@ func _ready() -> void:
 
 	_setup_background()
 	_create_player()
+	_create_npc()
+	_create_dialogue_box()
 	_create_pause_menu()
 	_create_status_label()
 	_create_window_trigger()
@@ -46,11 +55,12 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_resized)
 
 	_position_player()
+	_position_npc()
 	_close_pause_menu()
 
 
 func _process(delta: float) -> void:
-	if player == null or menu_open or get_tree().paused:
+	if player == null or menu_open or dialogue_open or get_tree().paused:
 		return
 
 	var direction := Vector2.ZERO
@@ -73,6 +83,10 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# While a dialogue is open, the dialogue box handles all input itself.
+	if dialogue_open:
+		return
+
 	if not event is InputEventKey:
 		return
 	if not event.pressed or event.echo:
@@ -92,6 +106,9 @@ func _input(event: InputEvent) -> void:
 			_open_level_select()
 		elif _is_player_near_wardrobe():
 			_open_character_menu()
+		elif _is_player_near_npc():
+			_start_npc_dialogue()
+			get_viewport().set_input_as_handled()
 
 
 func _setup_background() -> void:
@@ -112,6 +129,7 @@ func _create_player() -> void:
 	room_world = Node2D.new()
 	room_world.name = "RoomWorld"
 	room_world.z_index = 2
+	room_world.y_sort_enabled = true
 	add_child(room_world)
 
 	var instance: Node = PLAYER_SCENE.instantiate()
@@ -126,6 +144,34 @@ func _create_player() -> void:
 	player.scale = Vector2(1.5, 1.5)
 	player.add_to_group("player")
 	room_world.add_child(player)
+
+
+func _create_npc() -> void:
+	var instance: Node = NPC_SCENE.instantiate()
+	npc = instance as Node2D
+
+	if npc == null:
+		push_error("The root of npc.tscn must be Node2D.")
+		instance.free()
+		return
+
+	npc.name = "NPC"
+	npc.scale = Vector2(1.5, 1.5)
+	room_world.add_child(npc)
+
+
+func _create_dialogue_box() -> void:
+	var instance: Node = DIALOGUE_BOX_SCENE.instantiate()
+	dialogue_box = instance as CanvasLayer
+
+	if dialogue_box == null:
+		push_error("The root of dialogue_box.tscn must be CanvasLayer.")
+		instance.free()
+		return
+
+	dialogue_box.name = "DialogueBox"
+	add_child(dialogue_box)
+	dialogue_box.dialogue_finished.connect(_on_dialogue_finished)
 
 
 func _create_pause_menu() -> void:
@@ -205,6 +251,40 @@ func _position_wardrobe_trigger() -> void:
 	)
 
 
+func _position_npc() -> void:
+	if npc == null:
+		return
+
+	var screen_size := get_viewport_rect().size
+	npc.position = Vector2(
+		screen_size.x * npc_position_ratio.x,
+		screen_size.y * npc_position_ratio.y
+	)
+
+
+func _is_player_near_npc() -> bool:
+	if player == null or npc == null:
+		return false
+
+	return player.global_position.distance_to(
+		npc.global_position
+	) <= npc.interaction_distance
+
+
+func _start_npc_dialogue() -> void:
+	if dialogue_box == null or npc == null:
+		return
+
+	dialogue_open = true
+	dialogue_box.start(npc.get_dialogue(), npc.PLAYER_NAME, npc.npc_name, null, npc.portrait)
+	_update_interaction_proximity()
+
+
+func _on_dialogue_finished() -> void:
+	dialogue_open = false
+	_update_interaction_proximity()
+
+
 func _is_player_near_window() -> bool:
 	if player == null or window_area == null:
 		return false
@@ -229,13 +309,18 @@ func _update_interaction_proximity() -> void:
 
 	player_near_window = _is_player_near_window()
 	player_near_wardrobe = _is_player_near_wardrobe()
+	player_near_npc = _is_player_near_npc()
 
-	if menu_open:
+	if dialogue_open:
+		status_label.text = "E / ENTER / CLICK: NEXT | ESC: SKIP"
+	elif menu_open:
 		status_label.text = "PAUSED | ESC: RESUME"
 	elif player_near_window:
 		status_label.text = "E: OPEN LEVEL SELECT | ESC: PAUSE"
 	elif player_near_wardrobe:
 		status_label.text = "E: CHANGE CHARACTER | ESC: PAUSE"
+	elif player_near_npc:
+		status_label.text = "E: TALK | ESC: PAUSE"
 	else:
 		status_label.text = "WASD / ARROWS: MOVE | ESC: PAUSE"
 
@@ -272,6 +357,7 @@ func _on_viewport_resized() -> void:
 
 	_position_window_trigger()
 	_position_wardrobe_trigger()
+	_position_npc()
 
 
 func _open_pause_menu() -> void:

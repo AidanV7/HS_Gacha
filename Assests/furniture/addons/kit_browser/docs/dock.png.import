@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dl1p8lsr8gj04"
-path="res://.godot/imported/dock.png-131b1f6442f1506af6e2ce7eef0d582f.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://Assests/furniture/addons/kit_browser/docs/dock.png"
-dest_files=["res://.godot/imported/dock.png-131b1f6442f1506af6e2ce7eef0d582f.ctex"]
 
 [params]
 
