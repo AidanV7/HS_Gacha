@@ -1,20 +1,52 @@
 extends Node2D
-## Simple test NPC. The home base scene checks the distance to the player
-## and starts the dialogue when the player presses E near this NPC.
+## NPC with its own dialogue. Everything is set in the Inspector (or from code),
+## so a new NPC needs no script changes:
+##
+##   speaker_sequence = "2112221"   who speaks on each line: 1 = right, 2 = left
+##   texts            = one text per line (same count as the sequence)
+##   expressions      = optional expression name per line ("happy", "worried", ...)
+##   npc_expressions / player_expressions = expression name -> sprite (Texture2D)
+##
+## The home base scene checks the distance to the player and starts the
+## dialogue when the player presses E near this NPC.
+
+const DialogueBuilder = preload("res://scripts/dialogue/dialogue_builder.gd")
+const SHEET_CELL_SIZE := Vector2i(16, 24)
 
 @export var npc_name: String = "Stranger"
+@export var player_name: String = "Player"
 @export var interaction_distance: float = 130.0
-## Portrait shown on the right side of the dialogue. Empty = placeholder.
-@export var portrait: Texture2D
 
-const PLAYER_NAME := "Player"
+@export_group("Dialogue")
+## 1 = right side (usually the NPC), 2 = left side (usually the player).
+@export var speaker_sequence: String = "121"
+@export var texts: PackedStringArray = PackedStringArray([
+	"Hello there!",
+	"Hi! Who are you?",
+	"Just a test character.",
+])
+## Optional, one name per line. Empty or missing = "default".
+@export var expressions: PackedStringArray = PackedStringArray()
+## Expression name -> Texture2D. Include a "default" entry as a fallback.
+@export var npc_expressions: Dictionary = {}
+@export var player_expressions: Dictionary = {}
+
+@export_group("Look")
+## Which frame of NPC_front_frame_only.png is used for the body (column, row).
+@export var body_cell: Vector2i = Vector2i.ZERO
+
+
+func _ready() -> void:
+	var sprite := get_node_or_null("Sprite2D") as Sprite2D
+
+	if sprite != null:
+		sprite.region_rect = Rect2(
+			body_cell.x * SHEET_CELL_SIZE.x,
+			body_cell.y * SHEET_CELL_SIZE.y,
+			SHEET_CELL_SIZE.x,
+			SHEET_CELL_SIZE.y
+		)
 
 
 func get_dialogue() -> Array:
-	return [
-		{"side": "right", "name": npc_name, "text": "Oh, you finally woke up. This room is quiet today, isn't it?"},
-		{"side": "left", "name": PLAYER_NAME, "text": "Who are you? And how did you get in here?"},
-		{"side": "right", "name": npc_name, "text": "Just a test character. My only job is to help check that this dialogue menu works."},
-		{"side": "left", "name": PLAYER_NAME, "text": "Okay, so the text is typed out letter by letter, and whoever speaks comes to the front?"},
-		{"side": "right", "name": npc_name, "text": "Exactly. Press E or Enter to skip the typing, and once more to go to the next line."},
-	]
+	return DialogueBuilder.build(speaker_sequence, texts, expressions)

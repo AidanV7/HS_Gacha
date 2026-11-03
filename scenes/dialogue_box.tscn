@@ -84,6 +84,7 @@ vertical_alignment = 1
 
 [node name="Image" type="TextureRect" parent="Root/LeftPortrait/LeftBody"]
 visible = false
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -140,6 +141,7 @@ vertical_alignment = 1
 
 [node name="Image" type="TextureRect" parent="Root/RightPortrait/RightBody"]
 visible = false
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

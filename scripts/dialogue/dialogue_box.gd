@@ -3,11 +3,16 @@ extends CanvasLayer
 ## The text is typed out character by character. The current speaker is brought
 ## to the front (bigger, bright, above the box) and the other one is pushed back.
 ##
-## Usage:
+## Lines can come in ANY order, each line says which side speaks:
 ##   dialogue_box.start([
-##       {"side": "left",  "name": "Player", "text": "Hello!"},
-##       {"side": "right", "name": "Stranger", "text": "Hi there."},
-##   ], "Player", "Stranger")
+##       {"side": "left",  "text": "Hello!", "expression": "happy"},
+##       {"side": "right", "text": "Hi there.", "expression": "worried"},
+##   ], "Player", "Stranger", player_sprites, npc_sprites)
+##
+## Sprites per side are a Dictionary: expression name -> Texture2D, with an
+## optional "default" entry. A line picks its sprite with "expression"
+## (or directly with "sprite": Texture2D). Unknown names fall back to "default".
+## Use DialogueBuilder.build() to make lines from a string like "2112221".
 
 signal dialogue_started
 signal dialogue_finished
@@ -37,6 +42,7 @@ var _active := false
 var _tween: Tween
 var _left_name := "Left"
 var _right_name := "Right"
+var _sprites := {LEFT: {}, RIGHT: {}}
 
 
 func _ready() -> void:
@@ -50,13 +56,15 @@ func is_active() -> bool:
 	return _active
 
 
-## lines: Array of Dictionary with keys "side" ("left" or "right"), "name", "text".
+## lines: Array of Dictionary with keys "side" ("left" or "right"), "text",
+## and optional "name", "expression", "sprite".
+## left_sprites / right_sprites: Dictionary of expression name -> Texture2D.
 func start(
 	lines: Array,
 	left_name: String = "Left",
 	right_name: String = "Right",
-	left_texture: Texture2D = null,
-	right_texture: Texture2D = null
+	left_sprites: Dictionary = {},
+	right_sprites: Dictionary = {}
 ) -> void:
 	if _active or lines.is_empty():
 		return
@@ -67,8 +75,10 @@ func start(
 	_left_name = left_name
 	_right_name = right_name
 
-	_setup_portrait(_left_body, left_name, left_texture)
-	_setup_portrait(_right_body, right_name, right_texture)
+	_sprites = {LEFT: left_sprites, RIGHT: right_sprites}
+
+	_show_sprite(LEFT, _find_sprite(LEFT, "default"), left_name, "default")
+	_show_sprite(RIGHT, _find_sprite(RIGHT, "default"), right_name, "default")
 
 	visible = true
 	dialogue_started.emit()
@@ -146,6 +156,15 @@ func _next_line() -> void:
 		HORIZONTAL_ALIGNMENT_LEFT if side == LEFT else HORIZONTAL_ALIGNMENT_RIGHT
 	)
 
+	# The speaker's sprite changes with every line (facial expressions).
+	var expression := String(line.get("expression", "default"))
+	var sprite: Texture2D = line.get("sprite", null)
+
+	if sprite == null:
+		sprite = _find_sprite(side, expression)
+
+	_show_sprite(side, sprite, String(_name_label.text), expression)
+
 	_text_label.text = String(line.get("text", ""))
 	_text_label.visible_characters = 0
 	_typed = 0.0
@@ -193,7 +212,17 @@ func _style_portrait(body: Control, is_front: bool, instant: bool) -> void:
 	_tween.tween_property(body, "modulate", target_color, focus_time)
 
 
-func _setup_portrait(body: Control, display_name: String, texture: Texture2D) -> void:
+func _find_sprite(side: String, expression: String) -> Texture2D:
+	var sprite_set: Dictionary = _sprites[side]
+
+	if sprite_set.has(expression):
+		return sprite_set[expression]
+
+	return sprite_set.get("default", null)
+
+
+func _show_sprite(side: String, texture: Texture2D, display_name: String, expression: String) -> void:
+	var body := _left_body if side == LEFT else _right_body
 	var image := body.get_node("Image") as TextureRect
 	var placeholder := body.get_node("Placeholder") as ColorRect
 	var tag := body.get_node("Placeholder/Tag") as Label
@@ -201,7 +230,10 @@ func _setup_portrait(body: Control, display_name: String, texture: Texture2D) ->
 	image.texture = texture
 	image.visible = texture != null
 	placeholder.visible = texture == null
-	tag.text = display_name
+
+	# Without a sprite the placeholder shows the name and the expression, so
+	# expression changes are still visible while real art is missing.
+	tag.text = "%s\n(%s)" % [display_name, expression]
 
 
 func _update_pivots() -> void:

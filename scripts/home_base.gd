@@ -6,13 +6,15 @@ const PAUSE_MENU_SCENE: PackedScene = preload("res://scenes/pause_menu.tscn")
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player_character.tscn")
 const NPC_SCENE: PackedScene = preload("res://scenes/npc.tscn")
 const DIALOGUE_BOX_SCENE: PackedScene = preload("res://scenes/dialogue_box.tscn")
+const DialogueBuilder = preload("res://scripts/dialogue/dialogue_builder.gd")
+# Temporary art for the test NPCs: different frames of this sheet act as "expressions".
+const NPC_SHEET: Texture2D = preload("res://characters/NPC_front_frame_only.png")
 
 @export var move_speed: float = 220.0
 @export var window_position_ratio: Vector2 = Vector2(0.63, 0.46)
 @export var window_interaction_distance: float = 145.0
 @export var wardrobe_position_ratio: Vector2 = Vector2(0.30, 0.48)
 @export var wardrobe_interaction_distance: float = 125.0
-@export var npc_position_ratio: Vector2 = Vector2(0.68, 0.70)
 
 const WHITE := Color("#f4efff")
 
@@ -29,7 +31,7 @@ var status_label: Label
 var pause_menu: Control
 var window_area: Area2D
 var wardrobe_area: Area2D
-var npc: Node2D
+var npcs: Array[Node2D] = []
 var dialogue_box: CanvasLayer
 
 var menu_open := false
@@ -45,7 +47,7 @@ func _ready() -> void:
 
 	_setup_background()
 	_create_player()
-	_create_npc()
+	_create_npcs()
 	_create_dialogue_box()
 	_create_pause_menu()
 	_create_status_label()
@@ -55,7 +57,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_resized)
 
 	_position_player()
-	_position_npc()
+	_position_npcs()
 	_close_pause_menu()
 
 
@@ -146,18 +148,116 @@ func _create_player() -> void:
 	room_world.add_child(player)
 
 
-func _create_npc() -> void:
-	var instance: Node = NPC_SCENE.instantiate()
-	npc = instance as Node2D
+func _create_npcs() -> void:
+	for definition in _npc_definitions():
+		var instance: Node = NPC_SCENE.instantiate()
+		var new_npc := instance as Node2D
 
-	if npc == null:
-		push_error("The root of npc.tscn must be Node2D.")
-		instance.free()
-		return
+		if new_npc == null:
+			push_error("The root of npc.tscn must be Node2D.")
+			instance.free()
+			continue
 
-	npc.name = "NPC"
-	npc.scale = Vector2(1.5, 1.5)
-	room_world.add_child(npc)
+		new_npc.name = "NPC_" + String(definition["name"])
+		new_npc.scale = Vector2(1.5, 1.5)
+		new_npc.npc_name = definition["name"]
+		new_npc.speaker_sequence = definition["sequence"]
+		new_npc.texts = definition["texts"]
+		new_npc.expressions = definition["expressions"]
+		new_npc.body_cell = definition["body_cell"]
+		new_npc.npc_expressions = definition["npc_expressions"]
+		new_npc.player_expressions = _player_expressions()
+		new_npc.set_meta("position_ratio", definition["position"])
+
+		room_world.add_child(new_npc)
+		npcs.append(new_npc)
+
+
+func _cell(col: int, row: int) -> AtlasTexture:
+	return DialogueBuilder.cell(NPC_SHEET, col, row)
+
+
+func _player_expressions() -> Dictionary:
+	return {
+		"default": _cell(0, 1),
+		"happy": _cell(2, 1),
+		"surprised": _cell(1, 1),
+	}
+
+
+# Test NPCs. Speaker codes: 1 = right side, 2 = left side (the player).
+# Each text has one expression name; the sprite changes with every line.
+func _npc_definitions() -> Array[Dictionary]:
+	return [
+		{
+			"name": "Mira",
+			"position": Vector2(0.68, 0.72),
+			"body_cell": Vector2i(0, 0),
+			"sequence": "2112221",
+			"texts": PackedStringArray([
+				"Hey, do you know anything about this room?",
+				"A little. It has been empty for a long time.",
+				"But the window was broken on purpose, I think.",
+				"On purpose? Why would anyone do that?",
+				"And why do you care so much about it?",
+				"Sorry, I just woke up and nothing makes sense.",
+				"Don't worry. Come back later and I will tell you more.",
+			]),
+			"expressions": PackedStringArray([
+				"default", "default", "worried", "surprised", "default", "happy", "happy",
+			]),
+			"npc_expressions": {
+				"default": _cell(0, 0),
+				"happy": _cell(2, 0),
+				"worried": _cell(1, 0),
+			},
+		},
+		{
+			"name": "Dan",
+			"position": Vector2(0.47, 0.80),
+			"body_cell": Vector2i(0, 2),
+			"sequence": "1212111",
+			"texts": PackedStringArray([
+				"Oh, there you are! I was looking for you.",
+				"Looking for me? Have we met?",
+				"Not yet, but everyone here talks about you.",
+				"Everyone? I only just arrived.",
+				"News travels fast in a small room.",
+				"Anyway, take my advice: check the window.",
+				"And do not trust the shadows.",
+			]),
+			"expressions": PackedStringArray([
+				"happy", "surprised", "default", "surprised", "happy", "default", "worried",
+			]),
+			"npc_expressions": {
+				"default": _cell(0, 2),
+				"happy": _cell(2, 2),
+				"worried": _cell(1, 2),
+			},
+		},
+		{
+			"name": "Sora",
+			"position": Vector2(0.33, 0.70),
+			"body_cell": Vector2i(0, 3),
+			"sequence": "112122",
+			"texts": PackedStringArray([
+				"Shh, keep your voice down.",
+				"I am hiding from someone.",
+				"From who? There is nobody here.",
+				"Exactly. That is what makes it scary.",
+				"You are being dramatic.",
+				"Fine, I will keep quiet. Good luck.",
+			]),
+			"expressions": PackedStringArray([
+				"worried", "worried", "default", "worried", "happy", "default",
+			]),
+			"npc_expressions": {
+				"default": _cell(0, 3),
+				"worried": _cell(1, 3),
+				"happy": _cell(1, 3),
+			},
+		},
+	]
 
 
 func _create_dialogue_box() -> void:
@@ -251,32 +351,50 @@ func _position_wardrobe_trigger() -> void:
 	)
 
 
-func _position_npc() -> void:
-	if npc == null:
-		return
-
+func _position_npcs() -> void:
 	var screen_size := get_viewport_rect().size
-	npc.position = Vector2(
-		screen_size.x * npc_position_ratio.x,
-		screen_size.y * npc_position_ratio.y
-	)
+
+	for npc_node in npcs:
+		var ratio: Vector2 = npc_node.get_meta("position_ratio", Vector2(0.5, 0.7))
+		npc_node.position = Vector2(screen_size.x * ratio.x, screen_size.y * ratio.y)
+
+
+# Returns the closest NPC that is within its interaction distance, or null.
+func _get_nearby_npc() -> Node2D:
+	if player == null:
+		return null
+
+	var closest: Node2D = null
+	var closest_distance := INF
+
+	for npc_node in npcs:
+		var distance := player.global_position.distance_to(npc_node.global_position)
+
+		if distance <= npc_node.interaction_distance and distance < closest_distance:
+			closest = npc_node
+			closest_distance = distance
+
+	return closest
 
 
 func _is_player_near_npc() -> bool:
-	if player == null or npc == null:
-		return false
-
-	return player.global_position.distance_to(
-		npc.global_position
-	) <= npc.interaction_distance
+	return _get_nearby_npc() != null
 
 
 func _start_npc_dialogue() -> void:
-	if dialogue_box == null or npc == null:
+	var npc_node := _get_nearby_npc()
+
+	if dialogue_box == null or npc_node == null:
 		return
 
 	dialogue_open = true
-	dialogue_box.start(npc.get_dialogue(), npc.PLAYER_NAME, npc.npc_name, null, npc.portrait)
+	dialogue_box.start(
+		npc_node.get_dialogue(),
+		npc_node.player_name,
+		npc_node.npc_name,
+		npc_node.player_expressions,
+		npc_node.npc_expressions
+	)
 	_update_interaction_proximity()
 
 
@@ -320,7 +438,8 @@ func _update_interaction_proximity() -> void:
 	elif player_near_wardrobe:
 		status_label.text = "E: CHANGE CHARACTER | ESC: PAUSE"
 	elif player_near_npc:
-		status_label.text = "E: TALK | ESC: PAUSE"
+		var near_npc := _get_nearby_npc()
+		status_label.text = "E: TALK TO %s | ESC: PAUSE" % [near_npc.npc_name if near_npc != null else "NPC"]
 	else:
 		status_label.text = "WASD / ARROWS: MOVE | ESC: PAUSE"
 
@@ -357,7 +476,7 @@ func _on_viewport_resized() -> void:
 
 	_position_window_trigger()
 	_position_wardrobe_trigger()
-	_position_npc()
+	_position_npcs()
 
 
 func _open_pause_menu() -> void:
