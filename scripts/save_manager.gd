@@ -16,6 +16,7 @@ func save_battle(data: Dictionary) -> void:
 
 func has_battle_save() -> bool:
 	var config := ConfigFile.new()
+
 	if config.load(SAVE_PATH) != OK:
 		return false
 
@@ -25,10 +26,12 @@ func has_battle_save() -> bool:
 
 func get_battle_data() -> Dictionary:
 	var config := ConfigFile.new()
+
 	if config.load(SAVE_PATH) != OK:
 		return {}
 
 	var data: Variant = config.get_value("save", "battle", {})
+
 	if data is Dictionary:
 		return data
 
@@ -38,8 +41,8 @@ func get_battle_data() -> Dictionary:
 func clear_battle_save() -> void:
 	var config := ConfigFile.new()
 	config.set_value("save", "battle", {})
-	var error := config.save(SAVE_PATH)
 
+	var error := config.save(SAVE_PATH)
 	if error != OK:
 		push_error("Could not clear saved game.")
 
@@ -50,3 +53,5 @@ func start_new_game() -> void:
 
 	if StageData.has_method("reset_progress"):
 		StageData.reset_progress()
+
+	CharacterProgression.reset_progress()

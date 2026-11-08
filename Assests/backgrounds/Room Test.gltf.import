@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://duq7b5rflah2q"
-path="res://.godot/imported/Room Test.gltf-4a3deaad96d65a884004c6036c65175b.scn"
+path="res://.godot/imported/Room Test.gltf-7b2e61d6d3f9e37c921086993474c65d.scn"
 
 [deps]
 
-source_file="res://Assests/Room Test.gltf"
-dest_files=["res://.godot/imported/Room Test.gltf-4a3deaad96d65a884004c6036c65175b.scn"]
+source_file="res://Assests/backgrounds/Room Test.gltf"
+dest_files=["res://.godot/imported/Room Test.gltf-7b2e61d6d3f9e37c921086993474c65d.scn"]
 
 [params]
 

@@ -2,18 +2,29 @@ extends Control
 
 const HOME_BASE_PATH := "res://scenes/home_base.tscn"
 
-var new_game_button: Button
-var load_game_button: Button
-var settings_button: Button
-var quit_button: Button
+const HOVER_SCALE := 1.06
+const PRESSED_SCALE := 0.94
+const ANIMATION_SPEED := 0.12
+
+const NORMAL_COLOR := Color.WHITE
+const HOVER_COLOR := Color(1.25, 1.25, 1.25, 1.0)
+const PRESSED_COLOR := Color(0.75, 0.75, 0.75, 1.0)
+
+var new_game_button: TextureButton
+var load_game_button: TextureButton
+var settings_button: TextureButton
+var quit_button: TextureButton
 var status_label: Label
+
+var button_tweens: Dictionary = {}
+var button_scales: Dictionary = {}
 
 
 func _ready() -> void:
-	new_game_button = find_child("NewGameButton", true, false) as Button
-	load_game_button = find_child("LoadGameButton", true, false) as Button
-	settings_button = find_child("SettingsButton", true, false) as Button
-	quit_button = find_child("QuitButton", true, false) as Button
+	new_game_button = find_child("NewGameButton", true, false) as TextureButton
+	load_game_button = find_child("LoadGameButton", true, false) as TextureButton
+	settings_button = find_child("SettingsButton", true, false) as TextureButton
+	quit_button = find_child("QuitButton", true, false) as TextureButton
 	status_label = find_child("StatusLabel", true, false) as Label
 
 	if new_game_button == null or load_game_button == null:
@@ -31,6 +42,109 @@ func _ready() -> void:
 
 	load_game_button.disabled = not SaveManager.has_battle_save()
 
+	_setup_button_animation(new_game_button)
+	_setup_button_animation(load_game_button)
+
+	if settings_button != null:
+		_setup_button_animation(settings_button)
+
+	if quit_button != null:
+		_setup_button_animation(quit_button)
+
+
+# --------------------------------------------------
+# BUTTON ANIMATIONS
+# --------------------------------------------------
+
+func _setup_button_animation(button: TextureButton) -> void:
+	button.pivot_offset = button.size / 2.0
+	button_scales[button] = button.scale
+
+	button.mouse_entered.connect(_on_button_hover.bind(button))
+	button.mouse_exited.connect(_on_button_exit.bind(button))
+	button.button_down.connect(_on_button_down.bind(button))
+	button.button_up.connect(_on_button_up.bind(button))
+
+
+func _on_button_hover(button: TextureButton) -> void:
+	if button.disabled:
+		return
+
+	_animate_button(
+		button,
+		button_scales[button] * HOVER_SCALE,
+		HOVER_COLOR
+	)
+
+
+func _on_button_exit(button: TextureButton) -> void:
+	if button.disabled:
+		return
+
+	_animate_button(
+		button,
+		button_scales[button],
+		NORMAL_COLOR
+	)
+
+
+func _on_button_down(button: TextureButton) -> void:
+	if button.disabled:
+		return
+
+	_animate_button(
+		button,
+		button_scales[button] * PRESSED_SCALE,
+		PRESSED_COLOR
+	)
+
+
+func _on_button_up(button: TextureButton) -> void:
+	if button.disabled:
+		return
+
+	if button.get_global_rect().has_point(get_global_mouse_position()):
+		_on_button_hover(button)
+	else:
+		_on_button_exit(button)
+
+
+func _animate_button(
+	button: TextureButton,
+	target_scale: Vector2,
+	target_color: Color
+) -> void:
+	if button_tweens.has(button):
+		var old_tween: Tween = button_tweens[button]
+
+		if old_tween.is_running():
+			old_tween.kill()
+
+	var tween := create_tween()
+	button_tweens[button] = tween
+
+	tween.set_parallel(true)
+	tween.set_trans(Tween.TRANS_BACK)
+	tween.set_ease(Tween.EASE_OUT)
+
+	tween.tween_property(
+		button,
+		"scale",
+		target_scale,
+		ANIMATION_SPEED
+	)
+
+	tween.tween_property(
+		button,
+		"modulate",
+		target_color,
+		ANIMATION_SPEED
+	)
+
+
+# --------------------------------------------------
+# MENU BUTTON ACTIONS
+# --------------------------------------------------
 
 func _on_new_game_pressed() -> void:
 	if status_label != null:
@@ -49,7 +163,6 @@ func _on_load_game_pressed() -> void:
 			status_label.text = "No saved game found."
 		return
 
-	# Open the home base, not the battle scene.
 	SaveManager.load_on_next_battle = false
 	_open_home_base()
 
@@ -60,6 +173,7 @@ func _open_home_base() -> void:
 	if error != OK:
 		if status_label != null:
 			status_label.text = "Could not load home base."
+
 		push_error("Could not load: " + HOME_BASE_PATH)
 
 

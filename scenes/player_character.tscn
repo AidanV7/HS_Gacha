@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c0cyulx1ywjvd"]
 
-[ext_resource type="Texture2D" uid="uid://dya3qqp2015q5" path="res://Assests/Man Placeholder.png" id="1_56udc"]
+[ext_resource type="Texture2D" uid="uid://dya3qqp2015q5" path="res://Assests/backgrounds/Man Placeholder.png" id="1_56udc"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ru6s5"]
 radius = 13.5

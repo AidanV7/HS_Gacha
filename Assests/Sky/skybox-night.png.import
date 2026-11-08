@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dya3qqp2015q5"
-path="res://.godot/imported/Man Placeholder.png-d5c3f7dafac35feb26513db52eff5fc6.ctex"
+uid="uid://pvoljennw3xj"
+path="res://.godot/imported/skybox-night.png-958d3cefe1152b2b4c384f5de1a77b2f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assests/Man Placeholder.png"
-dest_files=["res://.godot/imported/Man Placeholder.png-d5c3f7dafac35feb26513db52eff5fc6.ctex"]
+source_file="res://Assests/Sky/skybox-night.png"
+dest_files=["res://.godot/imported/skybox-night.png-958d3cefe1152b2b4c384f5de1a77b2f.ctex"]
 
 [params]
 

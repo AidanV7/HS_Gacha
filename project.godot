@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 SaveManager="*uid://cy8ap8cncuw1h"
 StageData="*uid://co44wmyey7sx2"
+CharacterProgression="*uid://cfoxern5nnbpp"
 
 [display]
 
