@@ -31,6 +31,10 @@ const SHEET_CELL_SIZE := Vector2i(16, 24)
 @export var npc_expressions: Dictionary = {}
 @export var player_expressions: Dictionary = {}
 
+## Optional: dialogue as [speaker, text, sprite] turns (set from code). If it is
+## not empty it is used instead of speaker_sequence and texts.
+var custom_turns: Array = []
+
 @export_group("Look")
 ## Which frame of NPC_front_frame_only.png is used for the body (column, row).
 @export var body_cell: Vector2i = Vector2i.ZERO
@@ -49,4 +53,7 @@ func _ready() -> void:
 
 
 func get_dialogue() -> Array:
+	if not custom_turns.is_empty():
+		return DialogueBuilder.from_turns(custom_turns)
+
 	return DialogueBuilder.build(speaker_sequence, texts, expressions)

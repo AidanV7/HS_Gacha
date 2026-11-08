@@ -14,6 +14,8 @@ extends CanvasLayer
 ## (or directly with "sprite": Texture2D). Unknown names fall back to "default".
 ## Use DialogueBuilder.build() to make lines from a string like "2112221".
 
+const DialogueBuilder = preload("res://scripts/dialogue/dialogue_builder.gd")
+
 signal dialogue_started
 signal dialogue_finished
 
@@ -54,6 +56,26 @@ func _ready() -> void:
 
 func is_active() -> bool:
 	return _active
+
+
+## Plays a dialogue between two characters. Turns can be in any order.
+##   character 1 = RIGHT side, character 2 = LEFT side
+##   turns: [[speaker, text, sprite], ...] where speaker is 1 or 2 and sprite is
+##          a Texture2D (or an expression name from sprites_1 / sprites_2).
+## Example:
+##   dialogue_box.play("Mira", "Player", [
+##       [2, "Hello!", player_happy],
+##       [1, "Hi there.", mira_calm],
+##       [1, "Nice to meet you.", mira_happy],
+##   ])
+func play(
+	name_1: String,
+	name_2: String,
+	turns: Array,
+	sprites_1: Dictionary = {},
+	sprites_2: Dictionary = {}
+) -> void:
+	start(DialogueBuilder.from_turns(turns), name_2, name_1, sprites_2, sprites_1)
 
 
 ## lines: Array of Dictionary with keys "side" ("left" or "right"), "text",

@@ -161,9 +161,10 @@ func _create_npcs() -> void:
 		new_npc.name = "NPC_" + String(definition["name"])
 		new_npc.scale = Vector2(1.5, 1.5)
 		new_npc.npc_name = definition["name"]
-		new_npc.speaker_sequence = definition["sequence"]
-		new_npc.texts = definition["texts"]
-		new_npc.expressions = definition["expressions"]
+		new_npc.speaker_sequence = definition.get("sequence", "")
+		new_npc.texts = definition.get("texts", PackedStringArray())
+		new_npc.expressions = definition.get("expressions", PackedStringArray())
+		new_npc.custom_turns = definition.get("turns", [])
 		new_npc.body_cell = definition["body_cell"]
 		new_npc.npc_expressions = definition["npc_expressions"]
 		new_npc.player_expressions = _player_expressions()
@@ -239,18 +240,16 @@ func _npc_definitions() -> Array[Dictionary]:
 			"name": "Sora",
 			"position": Vector2(0.33, 0.70),
 			"body_cell": Vector2i(0, 3),
-			"sequence": "112122",
-			"texts": PackedStringArray([
-				"Shh, keep your voice down.",
-				"I am hiding from someone.",
-				"From who? There is nobody here.",
-				"Exactly. That is what makes it scary.",
-				"You are being dramatic.",
-				"Fine, I will keep quiet. Good luck.",
-			]),
-			"expressions": PackedStringArray([
-				"worried", "worried", "default", "worried", "happy", "default",
-			]),
+			# Same dialogue idea written as turns: [speaker, text, sprite].
+			# Order here is 1 1 2 1 2 2 and every turn has its own sprite.
+			"turns": [
+				[1, "Shh, keep your voice down.", _cell(1, 3)],
+				[1, "I am hiding from someone.", _cell(1, 3)],
+				[2, "From who? There is nobody here.", _cell(0, 1)],
+				[1, "Exactly. That is what makes it scary.", _cell(1, 3)],
+				[2, "You are being dramatic.", _cell(2, 1)],
+				[2, "Fine, I will keep quiet. Good luck.", _cell(0, 1)],
+			],
 			"npc_expressions": {
 				"default": _cell(0, 3),
 				"worried": _cell(1, 3),
