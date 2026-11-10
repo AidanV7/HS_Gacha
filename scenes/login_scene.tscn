@@ -1,0 +1,98 @@
+[gd_scene format=3 uid="uid://bxxv0u0keyobr"]
+
+[ext_resource type="Script" path="res://scripts/login_scene.gd" id="1_login"]
+
+[node name="LoginScene" type="Control" unique_id=685126082]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_login")
+
+[node name="Background" type="ColorRect" parent="." unique_id=113182175]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.12, 0.13, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=52253827]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer" unique_id=629465408]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/PanelContainer" unique_id=850943585]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer" unique_id=1150000001]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1150000002]
+layout_mode = 2
+text = "Account"
+horizontal_alignment = 1
+
+[node name="ModeContainer" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1150000003]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LoginModeButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/ModeContainer" unique_id=1150000004]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "LOG IN"
+
+[node name="RegisterModeButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/ModeContainer" unique_id=1150000005]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "CREATE ACCOUNT"
+
+[node name="Username" type="LineEdit" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1040642540]
+layout_mode = 2
+placeholder_text = "Username"
+text = ""
+max_length = 32
+
+[node name="Password" type="LineEdit" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1585384939]
+layout_mode = 2
+placeholder_text = "Password"
+secret = true
+max_length = 1024
+
+[node name="ConfirmPassword" type="LineEdit" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1150000006]
+visible = false
+layout_mode = 2
+placeholder_text = "Confirm password"
+secret = true
+max_length = 1024
+
+[node name="SubmitButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=806428396]
+layout_mode = 2
+text = "LOG IN"
+
+[node name="StatusLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1150000007]
+layout_mode = 2
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="BackButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1150000008]
+layout_mode = 2
+text = "BACK"

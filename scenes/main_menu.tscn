@@ -24,6 +24,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = -5.0
+offset_top = 4.0
+offset_right = -5.0
+offset_bottom = 4.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -53,5 +57,17 @@ text = "SETTINGS"
 layout_mode = 2
 text = "QUIT"
 
+[node name="LoginButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=1241638410]
+layout_mode = 2
+text = "LOG IN"
+
+[node name="UsernameLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=1442291332]
+layout_mode = 2
+text = "Guest"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="StatusLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=12716718]
 layout_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
