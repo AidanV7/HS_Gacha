@@ -19,12 +19,17 @@ config/icon="res://icon.svg"
 
 SaveManager="*uid://cy8ap8cncuw1h"
 StageData="*uid://co44wmyey7sx2"
+DBClient="*uid://ceh0rdr4oqart"
 
 [display]
 
 window/size/mode=2
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[dotnet]
+
+project/assembly_name="HS_Gatch"
 
 [input]
 
