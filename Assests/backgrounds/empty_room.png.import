@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctnvjsfooq31s"
-path="res://.godot/imported/empty_room.png-cd8f079d753d3def0934d5a09eefe786.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://Assests/backgrounds/empty_room.png"
-dest_files=["res://.godot/imported/empty_room.png-cd8f079d753d3def0934d5a09eefe786.ctex"]
 
 [params]
 

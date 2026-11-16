@@ -1,0 +1,72 @@
+[gd_resource type="SpriteFrames" load_steps=16 format=3]
+
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_000.png" id="1_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_001.png" id="2_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_002.png" id="3_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_003.png" id="4_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_004.png" id="5_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_005.png" id="6_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_006.png" id="7_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_007.png" id="8_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_008.png" id="9_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_009.png" id="10_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_010.png" id="11_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_011.png" id="12_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_012.png" id="13_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_013.png" id="14_frame"]
+[ext_resource type="Texture2D" path="res://gacha/placeholder_character_pull/frame_014.png" id="15_frame"]
+
+[resource]
+animations = [{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("2_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("3_frame")
+}, {
+"duration": 0.5,
+"texture": ExtResource("4_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("5_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("6_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("7_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("8_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("9_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("10_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("11_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("12_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("13_frame")
+}, {
+"duration": 0.05,
+"texture": ExtResource("14_frame")
+}, {
+"duration": 3.0,
+"texture": ExtResource("15_frame")
+}
+],
+"loop": false,
+"name": &"default",
+"speed": 1.0
+}]

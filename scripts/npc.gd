@@ -17,6 +17,10 @@ const SHEET_CELL_SIZE := Vector2i(16, 24)
 @export var player_name: String = "Player"
 @export var interaction_distance: float = 130.0
 
+## If set, pressing E near this NPC opens this scene instead of a dialogue
+## (for example the gacha pull scene).
+@export_file("*.tscn") var open_scene: String = ""
+
 @export_group("Dialogue")
 ## 1 = right side (usually the NPC), 2 = left side (usually the player).
 @export var speaker_sequence: String = "121"

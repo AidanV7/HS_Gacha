@@ -109,8 +109,9 @@ func _input(event: InputEvent) -> void:
 		elif _is_player_near_wardrobe():
 			_open_character_menu()
 		elif _is_player_near_npc():
-			_start_npc_dialogue()
+			# Mark the key as used first: some NPCs change the scene.
 			get_viewport().set_input_as_handled()
+			_start_npc_dialogue()
 
 
 func _setup_background() -> void:
@@ -165,8 +166,9 @@ func _create_npcs() -> void:
 		new_npc.texts = definition.get("texts", PackedStringArray())
 		new_npc.expressions = definition.get("expressions", PackedStringArray())
 		new_npc.custom_turns = definition.get("turns", [])
-		new_npc.body_cell = definition["body_cell"]
-		new_npc.npc_expressions = definition["npc_expressions"]
+		new_npc.open_scene = definition.get("open_scene", "")
+		new_npc.body_cell = definition.get("body_cell", Vector2i.ZERO)
+		new_npc.npc_expressions = definition.get("npc_expressions", {})
 		new_npc.player_expressions = _player_expressions()
 		new_npc.set_meta("position_ratio", definition["position"])
 
@@ -190,6 +192,13 @@ func _player_expressions() -> Dictionary:
 # Each text has one expression name; the sprite changes with every line.
 func _npc_definitions() -> Array[Dictionary]:
 	return [
+		{
+			# Gamzee opens the gacha pull scene instead of a dialogue.
+			"name": "Gamzee",
+			"position": Vector2(0.40, 0.60),
+			"body_cell": Vector2i(1, 2),
+			"open_scene": "res://scenes/gacha_pull.tscn",
+		},
 		{
 			"name": "Mira",
 			"position": Vector2(0.68, 0.72),
@@ -384,6 +393,15 @@ func _start_npc_dialogue() -> void:
 	var npc_node := _get_nearby_npc()
 
 	if dialogue_box == null or npc_node == null:
+		return
+
+	# Some NPCs (like Gamzee) open another scene instead of a dialogue.
+	if npc_node.open_scene != "":
+		var error := get_tree().change_scene_to_file(npc_node.open_scene)
+
+		if error != OK:
+			push_error("Could not load: " + npc_node.open_scene)
+
 		return
 
 	dialogue_open = true

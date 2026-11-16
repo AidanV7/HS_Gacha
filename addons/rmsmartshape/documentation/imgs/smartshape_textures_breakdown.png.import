@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://5snfeda6derr"
-path="res://.godot/imported/smartshape_textures_breakdown.png-bfaa2d64c45f029773ad87b62064dd3f.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://addons/rmsmartshape/documentation/imgs/smartshape_textures_breakdown.png"
-dest_files=["res://.godot/imported/smartshape_textures_breakdown.png-bfaa2d64c45f029773ad87b62064dd3f.ctex"]
 
 [params]
 
