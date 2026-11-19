@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://c1ym18isr3tib"]
+
+[ext_resource type="Script" uid="uid://cy3khme4lndjr" path="res://scripts/furniture.gd" id="1_yv02d"]
+
+[node name="Furniture" type="Node2D" unique_id=1265209634]
+z_index = 2
+script = ExtResource("1_yv02d")
+
+[node name="Footprint" type="Area2D" parent="." unique_id=985691228]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Footprint" unique_id=712457896]
+polygon = PackedVector2Array(0, -16, -32, 0, 0, 16, 32, 0)
+
+[node name="Hitbox" type="Area2D" parent="." unique_id=912551670]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Hitbox" unique_id=235741491]
+polygon = PackedVector2Array(-45, 17, -45, -32, 5, -56, 53, -36, 53, 12, 2, 38)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1164971016]
+
+[connection signal="mouse_entered" from="Footprint" to="." method="_on_footprint_mouse_entered"]
+[connection signal="input_event" from="Hitbox" to="." method="_on_hitbox_input_event"]
+[connection signal="mouse_entered" from="Hitbox" to="." method="_on_hitbox_mouse_entered"]
