@@ -1,6 +1,6 @@
 extends Control
 
-const HOME_BASE_PATH := "res://scenes/home_base.tscn"
+const HOME_BASE_PATH := "res://scenes/home_base2.tscn"
 
 const HOVER_SCALE := 1.06
 const PRESSED_SCALE := 0.94

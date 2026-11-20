@@ -1,7 +1,7 @@
 extends Control
 
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle_scene.tscn")
-const HOME_BASE_PATH := "res://scenes/home_base.tscn"
+const HOME_BASE_PATH := "res://scenes/home_base2.tscn"
 
 var selected_stage: Dictionary = {}
 var home_button: Button

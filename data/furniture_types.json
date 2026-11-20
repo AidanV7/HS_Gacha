@@ -1,0 +1,42 @@
+[
+	{
+		"item_id": "drawer",
+		"name": "Drawer",
+		"footprint_tiles": [2, 2],
+		"footprint": [],
+		"texture": "assets/drawer.png",
+		"sprite_offset": [4, -8],
+		"hitbox": [],
+		"function": null,
+	},
+	{
+		"item_id": "bed",
+		"name": "Bed",
+		"footprint_tiles": [2, 3],
+		"footprint": [],
+		"texture": "assets/drawer.png",
+		"sprite_offset": [4, -8],
+		"hitbox": [],
+		"function": null,
+	},
+	{	
+		"item_id": "alchemiter",
+		"name": "Alchemiter",
+		"footprint_tiles": [3, 3],
+		"footprint":[[0.0, -16.0], [-84.0, 36.0], [0.0, 76,0], [87.0, 36.0]],
+		"hitbox":[[-101.0, 0], [-100.0, -183.0], [-6.0, -221.0], [108.0, -186.0], [106.0, -5.0], [0.0, 49.0]],
+		"sprite_offset": [-12, -25],
+		"texture": "assets/RealAlchemiter.png",
+		"function": "_on_alchemiter_clicked",
+	},
+	{
+		"item_id": "door",
+		"name": "Door",
+		"footprint_tiles": [2, 1],
+		"footprint": [[-3, -9], [-65, 13], [-52, 33], [12, 9]],
+		"hitbox": [[-54, 25], [-54, -140], [7, -162], [7, 1]],
+		"texture":"assets/door.png",
+		"sprite_offset": [-30, -80],
+		"function": "_on_door_clicked"
+	}
+	]
