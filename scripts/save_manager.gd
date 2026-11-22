@@ -1,36 +1,46 @@
+
 extends Node
 
-const SAVE_PATH := "user://game_save.cfg"
+# Save file location
+const SAVE_PATH := "user://battle_save.cfg"
 
+# Used when loading a saved battle
 var load_on_next_battle: bool = false
 
 
-func save_battle(data: Dictionary) -> void:
-	var config := ConfigFile.new()
-	config.set_value("save", "battle", data)
-
-	var error := config.save(SAVE_PATH)
-	if error != OK:
-		push_error("Could not save game. Error: %s" % error)
-
-
-func has_battle_save() -> bool:
-	var config := ConfigFile.new()
-
-	if config.load(SAVE_PATH) != OK:
+# Save battle data
+func save_battle(data: Dictionary) -> bool:
+	if data.is_empty():
+		push_error("Cannot save empty battle data.")
 		return false
 
-	var data: Variant = config.get_value("save", "battle", {})
-	return data is Dictionary and not data.is_empty()
+	var config := ConfigFile.new()
+	config.set_value("Battle", "data", data)
+
+	var error := config.save(SAVE_PATH)
+
+	if error != OK:
+		push_error("Could not save game. Error: %s" % error)
+		return false
+
+	print("Game saved successfully.")
+	return true
 
 
+# Check if a saved battle exists
+func has_battle_save() -> bool:
+	return not get_battle_data().is_empty()
+
+
+# Get saved battle data
 func get_battle_data() -> Dictionary:
 	var config := ConfigFile.new()
+	var error := config.load(SAVE_PATH)
 
-	if config.load(SAVE_PATH) != OK:
+	if error != OK:
 		return {}
 
-	var data: Variant = config.get_value("save", "battle", {})
+	var data: Variant = config.get_value("Battle", "data", {})
 
 	if data is Dictionary:
 		return data
@@ -38,15 +48,21 @@ func get_battle_data() -> Dictionary:
 	return {}
 
 
+# Delete saved battle data
 func clear_battle_save() -> void:
 	var config := ConfigFile.new()
-	config.set_value("save", "battle", {})
+	config.set_value("Battle", "data", {})
 
 	var error := config.save(SAVE_PATH)
+
 	if error != OK:
-		push_error("Could not clear saved game.")
+		push_error("Could not clear saved game. Error: %s" % error)
+		return
+
+	print("Saved game cleared.")
 
 
+# Start a new game
 func start_new_game() -> void:
 	load_on_next_battle = false
 	clear_battle_save()

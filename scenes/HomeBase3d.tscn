@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://cjvpwnqi6lf08"]
 
-[ext_resource type="PackedScene" uid="uid://duq7b5rflah2q" path="res://Assests/backgrounds/Room Test.gltf" id="1_ru6s5"]
-[ext_resource type="PackedScene" uid="uid://ctcfsxmott3xf" path="res://Assests/furniture/Prefabs/dresser_2.tscn" id="2_emg0h"]
-[ext_resource type="PackedScene" uid="uid://bwte0fuka6ds2" path="res://Assests/furniture/Prefabs/tall_lamp_1.tscn" id="3_fwnsw"]
+[ext_resource type="PackedScene" uid="uid://duq7b5rflah2q" path="res://Assets 2/backgrounds/Room Test.gltf" id="1_ru6s5"]
+[ext_resource type="PackedScene" uid="uid://ctcfsxmott3xf" path="res://Assets 2/furniture/Prefabs/dresser_2.tscn" id="2_emg0h"]
+[ext_resource type="PackedScene" uid="uid://bwte0fuka6ds2" path="res://Assets 2/furniture/Prefabs/tall_lamp_1.tscn" id="3_fwnsw"]
 
 [node name="HomeBase3d" type="Node3D" unique_id=166538467]
 

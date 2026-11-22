@@ -76,9 +76,19 @@ func _on_hitbox_mouse_entered() -> void:
 
 
 func _on_hitbox_input_event(viewport: Node, event: InputEvent, shape_idx: int) -> void:
-	if Input.is_action_just_pressed("left_click"):
-		print(function)
-		call(function)
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			print("Furniture clicked: ", furniture_name)
+			print("Function: ", function)
+
+			if function == null or str(function).is_empty():
+				push_warning("No function assigned to this furniture.")
+				return
+
+			if has_method(str(function)):
+				callv(str(function), [])
+			else:
+				push_error("Function does not exist: " + str(function))
 		
 func _on_alchemiter_clicked():
 	print("hello world")
