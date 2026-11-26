@@ -5,20 +5,25 @@ const BOSS_ENEMY_XP := 100
 const STAGE_CLEAR_XP := 50
 
 var battle: Node
+var turn_busy := false
 
 
 func setup(battle_scene: Node) -> void:
 	battle = battle_scene
+	turn_busy = false
+
+
+func _get_board() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_tree().get_first_node_in_group("battle_board")
 
 
 func attack() -> void:
 	if not _valid_battle():
 		return
 
-	if bool(battle.get("battle_over")):
-		return
-
-	if bool(battle.get("player_attacked")):
+	if turn_busy or bool(battle.get("battle_over")) or bool(battle.get("player_attacked")):
 		return
 
 	var enemy_index := int(battle.call("_get_adjacent_enemy_index"))
@@ -34,6 +39,21 @@ func attack() -> void:
 	if unit == null or not unit.is_alive():
 		return
 
+	turn_busy = true
+	battle.set("player_attacked", true)
+
+	var board := _get_board()
+	var player_tile: Vector2i = battle.get("player_tile")
+	var enemy_tile: Vector2i = enemy_data["tile"]
+
+	if is_instance_valid(board):
+		board.call("face_unit_toward_tile", "player", enemy_tile)
+		board.call("face_unit_toward_tile", unit, player_tile)
+		await board.play_unit_animation("player", "attack")
+
+	if not is_instance_valid(self) or not is_instance_valid(battle):
+		return
+
 	var damage := int(battle.get("player_attack"))
 	var critical_chance := float(battle.get("player_critical_chance"))
 	var critical_hit := randf() * 100.0 < critical_chance
@@ -42,7 +62,6 @@ func attack() -> void:
 		damage *= 2
 
 	unit.take_damage(damage)
-	battle.set("player_attacked", true)
 
 	if not unit.is_alive():
 		_set_message("You defeated %s!" % unit.display_name)
@@ -62,19 +81,29 @@ func attack() -> void:
 
 	battle.set("enemies", enemies)
 
+	if is_instance_valid(board):
+		await board.play_unit_animation(unit, "hurt")
+
+	if not is_instance_valid(self) or not is_instance_valid(battle):
+		return
+
 	if int(battle.call("_count_living_enemies")) == 0:
 		complete_stage()
 
 	_update_battle()
+	turn_busy = false
 
 
 func enemy_turn() -> void:
 	if not _valid_battle():
 		return
 
-	if bool(battle.get("battle_over")):
+	if turn_busy or bool(battle.get("battle_over")):
 		return
 
+	turn_busy = true
+
+	var board := _get_board()
 	var enemies: Array = battle.get("enemies")
 	var messages: Array[String] = []
 
@@ -84,6 +113,9 @@ func enemy_turn() -> void:
 	var dodge_chance := float(battle.get("player_dodge_chance"))
 
 	for i in range(enemies.size()):
+		if not is_instance_valid(self) or not is_instance_valid(battle):
+			return
+
 		var enemy_data: Dictionary = enemies[i]
 		var unit := enemy_data["unit"] as EnemyBase
 
@@ -94,18 +126,35 @@ func enemy_turn() -> void:
 		var distance := manhattan_distance(player_tile, enemy_tile)
 
 		if distance > unit.attack_range:
-			enemy_tile = move_enemy_toward_player(
+			var next_tile := move_enemy_toward_player(
 				enemy_tile,
 				unit.move_range,
 				i
 			)
 
-			enemy_data["tile"] = enemy_tile
-			enemies[i] = enemy_data
+			if next_tile != enemy_tile:
+				enemy_tile = next_tile
+				enemy_data["tile"] = enemy_tile
+				enemies[i] = enemy_data
+				battle.set("enemies", enemies)
+
+				if is_instance_valid(board):
+					await board.move_unit_to_tile(unit, enemy_tile)
+
+				if not is_instance_valid(self) or not is_instance_valid(battle):
+					return
 
 			distance = manhattan_distance(player_tile, enemy_tile)
 
 		if distance <= unit.attack_range:
+			if is_instance_valid(board):
+				board.call("face_unit_toward_tile", unit, player_tile)
+				board.call("face_unit_toward_tile", "player", enemy_tile)
+				await board.play_unit_animation(unit, "attack")
+
+			if not is_instance_valid(self) or not is_instance_valid(battle):
+				return
+
 			if randf() * 100.0 < dodge_chance:
 				messages.append(
 					"You dodged %s's attack!" % unit.display_name
@@ -121,10 +170,19 @@ func enemy_turn() -> void:
 					player_health - incoming_damage
 				)
 
+				battle.set("player_health", player_health)
+				battle.call("_update_interface")
+
 				messages.append("%s attacked for %d damage." % [
 					unit.display_name,
 					incoming_damage
 				])
+
+				if is_instance_valid(board):
+					await board.play_unit_animation("player", "hurt")
+
+				if not is_instance_valid(self) or not is_instance_valid(battle):
+					return
 
 		if player_health <= 0:
 			break
@@ -148,6 +206,7 @@ func enemy_turn() -> void:
 			_set_message(" ".join(messages))
 
 	_update_battle()
+	turn_busy = false
 
 
 func move_enemy_toward_player(
