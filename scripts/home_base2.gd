@@ -17,13 +17,11 @@ var timer = 0
 var is_dragging: bool
 var pause_menu: Control
 var menu_open: bool
+@onready var click_sound=$ClickSound
+
 func _input(event: InputEvent) -> void:
 	$Control/Label.text=str(get_local_mouse_position())+"\n"+str($Floor.local_to_map(get_local_mouse_position()))+"\n"+str(occupied_slots)+'\n'+str(state)
-	if Input.is_action_just_pressed("escape"):
-		if menu_open:
-			_open_pause_menu()
-		else:
-			_close_pause_menu()
+	
 	
 	
 func _ready() -> void:
@@ -43,27 +41,10 @@ func _process(delta: float) -> void:
 			selected_piece.initial_tile=map.local_to_map(get_local_mouse_position())
 			selected_piece.update_occupied_tiles()
 			update_footprint_preview()
-			if Input.is_action_just_pressed("escape"):
-				selected_piece.queue_free()
-				selected_piece=null
-				state=StatesEnum.IDLE
-			if Input.is_action_just_pressed("left_click") and timer>10:
-				if is_furniture_placeable():
-					selected_piece.on_anchored()
-					furniture_list.append(selected_piece)
-					update_occupied_slots()
-					
-					selected_piece=null
-					
-					state=StatesEnum.IDLE
-				else:
-					$Control/Status.override("Occupied")
+			
 		StatesEnum.REVISING:
 			if $Control/ReviseConfirmation.visible==false:
-				if Input.is_action_just_pressed("left_click") and timer >10:
-					initial_pos=$Floor.local_to_map(get_local_mouse_position())
-					print(initial_pos)
-					is_dragging=true
+				
 				if is_dragging:
 					end_pos=$Floor.local_to_map(get_local_mouse_position())
 					$Floor/PreviewTiles.clear()
@@ -84,7 +65,8 @@ func _process(delta: float) -> void:
 					$Control/ReviseConfirmation.visible=false
 					$Floor/PreviewTiles.clear()
 					state=StatesEnum.IDLE
-					print("nunts")
+					$PlaceSound.play()
+					$Walls.rebuild()
 				if Input.is_action_just_pressed("ui_cancel"):
 					$Control/ReviseConfirmation.visible=false
 					$Floor/PreviewTiles.clear()
@@ -95,7 +77,18 @@ func _process(delta: float) -> void:
 			$Control/ReviseConfirmation.visible=false
 				
 			
-		
+func place_piece():
+	if is_furniture_placeable():
+					selected_piece.on_anchored()
+					furniture_list.append(selected_piece)
+					update_occupied_slots()
+					selected_piece=null
+					state=StatesEnum.IDLE
+					$PlaceSound.play()
+	else:
+			$Control/Status.override("Occupied")
+
+	
 func load_furniture_info():
 	var json=JSON.new()
 	var file = FileAccess.open("res://data/furniture_types.json", FileAccess.READ)
@@ -128,6 +121,7 @@ func update_footprint_preview()->void:
 		else:
 			if tile not in occupied_slots:
 				$Floor/PreviewTiles.set_cell(tile, 1, Vector2i(0, 1))
+
 
 func update_occupied_slots()->void:
 	occupied_slots=[]
@@ -254,3 +248,32 @@ func _open_level_select() -> void:
 
 	if error != OK:
 		push_error("Could not open Level Select: " + STAGE_SELECT_PATH)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Input.is_action_just_pressed("left_click"):
+			pass
+	if Input.is_action_just_pressed("escape"):
+		if menu_open:
+			_open_pause_menu()
+		else:
+			_close_pause_menu()
+	match state:
+		StatesEnum.IDLE:
+			if Input.is_action_just_pressed("left_click"):
+				click_sound.play()
+		StatesEnum.PLACING:
+			if Input.is_action_just_pressed("escape"):
+				selected_piece.queue_free()
+				selected_piece=null
+				state=StatesEnum.IDLE
+			if Input.is_action_just_pressed("left_click") and timer>10:
+				place_piece()
+				$PlaceSound.play()
+		StatesEnum.REVISING:
+			if event is InputEventMouseButton:
+				if event.button_index==MOUSE_BUTTON_LEFT:
+						initial_pos=$Floor.local_to_map(get_local_mouse_position())
+						print(initial_pos)
+						is_dragging=true
+			
+			

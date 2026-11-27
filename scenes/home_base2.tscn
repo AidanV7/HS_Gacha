@@ -11,6 +11,8 @@
 [ext_resource type="Texture2D" uid="uid://cn7pkxs81etm8" path="res://assets/revise.png" id="8_4d7sh"]
 [ext_resource type="Script" uid="uid://dc15yjtt3xska" path="res://scripts/confirmation_menu.gd" id="10_ir8iy"]
 [ext_resource type="Script" uid="uid://hmwp86oj5cyp" path="res://scripts/walls.gd" id="11_hqns4"]
+[ext_resource type="AudioStream" uid="uid://bf3yxsn2u0yy1" path="res://assets/audio/click.mp3" id="12_r3kss"]
+[ext_resource type="AudioStream" uid="uid://2hhl6a6gk2he" path="res://assets/audio/place.mp3" id="13_eukqq"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0e48y"]
 texture = ExtResource("1_wtcfe")
@@ -239,6 +241,12 @@ tile_set = SubResource("TileSet_wpvds")
 
 [node name="WallsLeft" type="TileMapLayer" parent="Walls" unique_id=1832770181]
 tile_set = SubResource("TileSet_wpvds")
+
+[node name="ClickSound" type="AudioStreamPlayer" parent="." unique_id=1710431590]
+stream = ExtResource("12_r3kss")
+
+[node name="PlaceSound" type="AudioStreamPlayer" parent="." unique_id=82837914]
+stream = ExtResource("13_eukqq")
 
 [connection signal="pressed" from="Control/PlaceButton" to="Control" method="_on_place_button_pressed"]
 [connection signal="pressed" from="Control/ReviseButton" to="." method="_on_revise_button_pressed"]
