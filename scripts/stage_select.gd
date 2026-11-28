@@ -174,6 +174,7 @@ func _back_to_stages() -> void:
 	_build_stage_list()
 
 
+
 func _start_battle(character_name: String) -> void:
 	var battle := BATTLE_SCENE.instantiate()
 
@@ -181,10 +182,21 @@ func _start_battle(character_name: String) -> void:
 		push_error("Could not create battle scene.")
 		return
 
+	get_tree().root.add_child(battle)
+
+	if not battle.has_method("setup_stage"):
+		push_error("Battle scene is missing setup_stage(). Check the script attached to battle_scene.tscn.")
+		battle.queue_free()
+		return
+
+	if not battle.has_method("setup_character"):
+		push_error("Battle scene is missing setup_character().")
+		battle.queue_free()
+		return
+
 	battle.setup_stage(selected_stage)
 	battle.setup_character(character_name)
 
-	get_tree().root.add_child(battle)
 	get_tree().current_scene = battle
 	queue_free()
 

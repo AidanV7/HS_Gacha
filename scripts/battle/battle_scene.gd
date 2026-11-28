@@ -52,6 +52,7 @@ var player_critical_chance: float = 0.0
 var player_defense: int = 0
 var player_move_range: int = MOVE_RANGE
 var player_attack_range: int = 1
+var player_weapon_ability: String = "none"
 
 var enemies: Array[Dictionary] = []
 var obstacles: Array[Vector2i] = []
@@ -62,6 +63,8 @@ var player_moved := false
 var player_attacked := false
 var battle_over := false
 var move_mode := false
+var attack_mode := false
+var selected_enemy_index := -1
 var selected_tile := Vector2i(-1, -1)
 
 var camera: Camera2D
@@ -239,6 +242,8 @@ func setup_stage(selected_stage: Variant) -> void:
 	player_attacked = false
 	battle_over = false
 	move_mode = false
+	attack_mode = false
+	selected_enemy_index = -1
 	selected_tile = Vector2i(-1, -1)
 
 	apply_character_stats(true)
@@ -304,6 +309,27 @@ func apply_character_stats(heal_to_full: bool = false) -> void:
 
 	if selected_character == "Rose":
 		player_attack_range = maxi(player_attack_range, 3)
+
+	# Apply bonuses from the currently equipped weapon.
+	var weapon_bonuses: Dictionary = WeaponManager.get_weapon_bonuses(
+		selected_character
+	)
+
+	player_attack += int(weapon_bonuses.get("attack", 0))
+	player_critical_chance += float(weapon_bonuses.get("critical", 0.0))
+	player_defense += int(weapon_bonuses.get("defense", 0))
+	player_dodge_chance += float(weapon_bonuses.get("dodge", 0.0))
+	player_move_range = maxi(
+		1,
+		player_move_range + int(weapon_bonuses.get("movement", 0))
+	)
+	player_attack_range = maxi(
+		1,
+		player_attack_range + int(weapon_bonuses.get("range", 0))
+	)
+	player_weapon_ability = str(
+		weapon_bonuses.get("ability", "none")
+	)
 
 	if heal_to_full:
 		player_health = player_max_health
@@ -604,8 +630,29 @@ func get_adjacent_enemy_index() -> int:
 	return best
 
 
+func get_enemy_index_at_tile(tile: Vector2i) -> int:
+	for i in range(enemies.size()):
+		var enemy_data: Dictionary = enemies[i]
+		var unit := enemy_data["unit"] as EnemyBase
+
+		if unit != null and unit.is_alive() and enemy_data["tile"] == tile:
+			return i
+
+	return -1
+
+
 func attack() -> void:
-	combat.attack()
+	if battle_over or player_attacked:
+		return
+
+	if get_adjacent_enemy_index() == -1:
+		message_label.text = "No enemies are within attack range."
+		return
+
+	move_mode = false
+	attack_mode = true
+	selected_enemy_index = -1
+	message_label.text = "Click the enemy you want to attack."
 
 
 func enemy_turn() -> void:
@@ -866,6 +913,32 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if is_inside_board(tile):
 		selected_tile = tile
+
+		if attack_mode:
+			var target_index := get_enemy_index_at_tile(tile)
+
+			if target_index == -1:
+				message_label.text = "Click on an enemy to target it."
+				return
+
+			var target_data: Dictionary = enemies[target_index]
+			var target_unit := target_data["unit"] as EnemyBase
+
+			if target_unit == null or not target_unit.is_alive():
+				message_label.text = "That enemy cannot be targeted."
+				return
+
+			var distance := manhattan_distance(player_tile, target_data["tile"])
+			if distance > player_attack_range:
+				message_label.text = "That enemy is outside attack range."
+				return
+
+			attack_mode = false
+			selected_enemy_index = target_index
+			combat.attack(target_index)
+			update_interface()
+			queue_redraw()
+			return
 
 		if move_mode or not player_moved:
 			try_move_player(tile)

@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://cqqhm2sjllt0u"]
+
+[ext_resource type="Script" uid="uid://jfm2pqorx7xh" path="res://scripts/Weapons/gacha_menu.gd" id="1_jtsyr"]
+
+[node name="GachaMenu" type="Control" unique_id=17542122]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_jtsyr")

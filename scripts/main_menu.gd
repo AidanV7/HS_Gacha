@@ -163,6 +163,7 @@ func _on_load_game_pressed() -> void:
 			status_label.text = "No saved game found."
 		return
 
+	SaveManager.load_weapon_data()
 	SaveManager.load_on_next_battle = false
 	_open_home_base()
 
