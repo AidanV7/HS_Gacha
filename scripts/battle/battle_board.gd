@@ -6,7 +6,10 @@ const TILE_H := 32.0
 var battle: Node2D
 
 var previous_player_tile := Vector2i(-999, -999)
+var previous_player_health := -1
 var previous_enemy_state := ""
+var previous_turn_state := ""
+var previous_highlight_state := ""
 
 
 func setup(battle_scene: Node2D) -> void:
@@ -15,7 +18,10 @@ func setup(battle_scene: Node2D) -> void:
 
 	if is_instance_valid(battle):
 		previous_player_tile = battle.get("player_tile")
+		previous_player_health = int(battle.get("player_health"))
 		previous_enemy_state = get_enemy_state()
+		previous_turn_state = "%s:%d" % [str(battle.get("is_player_turn")), int(battle.get("active_enemy_index"))]
+		previous_highlight_state = get_highlight_state()
 
 
 func _process(_delta: float) -> void:
@@ -23,7 +29,10 @@ func _process(_delta: float) -> void:
 		return
 
 	var current_player_tile: Vector2i = battle.get("player_tile")
+	var current_player_health := int(battle.get("player_health"))
 	var current_enemy_state := get_enemy_state()
+	var current_turn_state := "%s:%d" % [str(battle.get("is_player_turn")), int(battle.get("active_enemy_index"))]
+	var current_highlight_state := get_highlight_state()
 
 	var needs_redraw := false
 
@@ -31,12 +40,37 @@ func _process(_delta: float) -> void:
 		previous_player_tile = current_player_tile
 		needs_redraw = true
 
+	if current_player_health != previous_player_health:
+		previous_player_health = current_player_health
+		needs_redraw = true
+
 	if current_enemy_state != previous_enemy_state:
 		previous_enemy_state = current_enemy_state
 		needs_redraw = true
 
+	if current_turn_state != previous_turn_state:
+		previous_turn_state = current_turn_state
+		needs_redraw = true
+
+	if current_highlight_state != previous_highlight_state:
+		previous_highlight_state = current_highlight_state
+		needs_redraw = true
+
 	if needs_redraw:
 		queue_redraw()
+
+
+func get_highlight_state() -> String:
+	if not is_instance_valid(battle):
+		return ""
+
+	return "%s:%s:%s:%s:%s" % [
+		str(battle.get("move_mode")),
+		str(battle.get("attack_mode")),
+		str(battle.get("selected_tile")),
+		str(battle.get("selected_enemy_index")),
+		str(battle.get("player_moved"))
+	]
 
 
 func get_enemy_state() -> String:
@@ -57,14 +91,205 @@ func get_enemy_state() -> String:
 
 		var tile: Vector2i = enemy.get("tile", Vector2i.ZERO)
 		var health := int(unit.get("health"))
+		var max_health := int(unit.get("max_health"))
 
-		state += "%s:%d:%s|" % [
+		state += "%s:%d:%d:%s|" % [
 			str(tile),
 			health,
+			max_health,
 			str(unit.is_alive())
 		]
 
 	return state
+
+
+
+func show_damage_number(tile: Vector2i, amount: int, is_critical: bool = false, target_is_player: bool = false) -> void:
+	var popup := Label.new()
+	popup.text = ("-" if target_is_player else "-") + str(amount)
+	if is_critical:
+		popup.text = "CRITICAL! -" + str(amount)
+
+	popup.position = tile_center(tile) + Vector2(-55, -88)
+	popup.size = Vector2(110, 30)
+	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	popup.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	popup.z_index = 100
+	popup.add_theme_font_size_override("font_size", 22 if is_critical else 18)
+	popup.add_theme_color_override(
+		"font_color",
+		Color("#ff626f") if target_is_player else (Color("#ffd166") if is_critical else Color("#ffffff"))
+	)
+	popup.add_theme_color_override("font_outline_color", Color("#17121e"))
+	popup.add_theme_constant_override("outline_size", 5)
+	add_child(popup)
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(popup, "position:y", popup.position.y - 42.0, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(popup, "modulate:a", 0.0, 0.75).set_delay(0.12)
+	tween.chain().tween_callback(popup.queue_free)
+
+
+func show_hit_flash(tile: Vector2i, flash_color: Color = Color.WHITE) -> void:
+	var flash := Polygon2D.new()
+	var points := PackedVector2Array()
+	for i in range(20):
+		var angle := TAU * float(i) / 20.0
+		points.append(Vector2(cos(angle), sin(angle)) * 17.0)
+
+	flash.polygon = points
+	flash.position = tile_center(tile) + Vector2(0, -19)
+	flash.color = Color(flash_color.r, flash_color.g, flash_color.b, 0.75)
+	flash.z_index = 20
+	add_child(flash)
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(flash, "scale", Vector2(1.7, 1.7), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(flash, "color:a", 0.0, 0.22)
+	tween.chain().tween_callback(flash.queue_free)
+
+
+func show_heavy_strike_effect(tile: Vector2i) -> void:
+	var center := tile_center(tile) + Vector2(0, -20)
+
+	# Large impact ring.
+	var ring := Polygon2D.new()
+	var points := PackedVector2Array()
+	for i in range(16):
+		var angle := TAU * float(i) / 16.0
+		points.append(Vector2(cos(angle), sin(angle)) * 22.0)
+
+	ring.polygon = points
+	ring.position = center
+	ring.color = Color("#ffd166")
+	ring.z_index = 35
+	add_child(ring)
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ring, "scale", Vector2(2.2, 2.2), 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(ring, "color:a", 0.0, 0.32)
+	tween.chain().tween_callback(ring.queue_free)
+
+	# Short impact rays around the target.
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		var ray := Line2D.new()
+		ray.width = 4.0
+		ray.default_color = Color("#fff0a6")
+		ray.z_index = 36
+		ray.add_point(center + Vector2(cos(angle), sin(angle)) * 12.0)
+		ray.add_point(center + Vector2(cos(angle), sin(angle)) * 30.0)
+		add_child(ray)
+
+		var ray_tween := create_tween()
+		ray_tween.tween_property(ray, "modulate:a", 0.0, 0.24)
+		ray_tween.tween_callback(ray.queue_free)
+
+
+func show_double_strike_effect(tile: Vector2i) -> void:
+	var center := tile_center(tile) + Vector2(0, -20)
+
+	for slash_index in range(2):
+		var slash := Line2D.new()
+		slash.width = 5.0
+		slash.default_color = Color("#b9e7ff")
+		slash.z_index = 38
+		var offset := -8.0 if slash_index == 0 else 8.0
+		slash.add_point(center + Vector2(-24, 12 + offset))
+		slash.add_point(center + Vector2(0, -12 + offset))
+		slash.add_point(center + Vector2(24, 12 + offset))
+		add_child(slash)
+
+		var tween := create_tween()
+		tween.tween_interval(float(slash_index) * 0.12)
+		tween.tween_property(slash, "modulate:a", 0.0, 0.22)
+		tween.tween_callback(slash.queue_free)
+
+
+func show_life_steal_effect(from_tile: Vector2i, to_tile: Vector2i, heal_amount: int) -> void:
+	var start := tile_center(from_tile) + Vector2(0, -22)
+	var finish := tile_center(to_tile) + Vector2(0, -22)
+
+	var orb := Polygon2D.new()
+	var points := PackedVector2Array()
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		points.append(Vector2(cos(angle), sin(angle)) * 7.0)
+
+	orb.polygon = points
+	orb.position = start
+	orb.color = Color("#ff526d")
+	orb.z_index = 45
+	add_child(orb)
+
+	var trail := Line2D.new()
+	trail.width = 4.0
+	trail.default_color = Color("#ff7890")
+	trail.z_index = 44
+	trail.add_point(start)
+	trail.add_point(start)
+	add_child(trail)
+
+	var tween := create_tween()
+	tween.tween_method(
+		func(progress: float) -> void:
+			var current := start.lerp(finish, progress)
+			current.y -= sin(progress * PI) * 34.0
+			orb.position = current
+			trail.set_point_position(1, current),
+		0.0,
+		1.0,
+		0.42
+	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(func() -> void:
+		orb.queue_free()
+		trail.queue_free()
+		show_heal_number(to_tile, heal_amount)
+	)
+
+
+func show_heal_number(tile: Vector2i, amount: int) -> void:
+	var popup := Label.new()
+	popup.text = "+%d HP" % amount
+	popup.position = tile_center(tile) + Vector2(-55, -92)
+	popup.size = Vector2(110, 30)
+	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	popup.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	popup.z_index = 100
+	popup.add_theme_font_size_override("font_size", 19)
+	popup.add_theme_color_override("font_color", Color("#79f0a0"))
+	popup.add_theme_color_override("font_outline_color", Color("#17121e"))
+	popup.add_theme_constant_override("outline_size", 5)
+	add_child(popup)
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(popup, "position:y", popup.position.y - 38.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(popup, "modulate:a", 0.0, 0.7).set_delay(0.12)
+	tween.chain().tween_callback(popup.queue_free)
+
+
+func show_dodge_text(tile: Vector2i) -> void:
+	var popup := Label.new()
+	popup.text = "DODGE!"
+	popup.position = tile_center(tile) + Vector2(-55, -88)
+	popup.size = Vector2(110, 28)
+	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	popup.z_index = 100
+	popup.add_theme_font_size_override("font_size", 17)
+	popup.add_theme_color_override("font_color", Color("#70e6ff"))
+	popup.add_theme_color_override("font_outline_color", Color("#17121e"))
+	popup.add_theme_constant_override("outline_size", 5)
+	add_child(popup)
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(popup, "position:y", popup.position.y - 32.0, 0.65)
+	tween.tween_property(popup, "modulate:a", 0.0, 0.65).set_delay(0.08)
+	tween.chain().tween_callback(popup.queue_free)
 
 
 func generate_battlefield() -> void:
@@ -122,7 +347,10 @@ func generate_battlefield() -> void:
 		enemy_manager.call("spawn_enemies")
 
 	previous_player_tile = battle.get("player_tile")
+	previous_player_health = int(battle.get("player_health"))
 	previous_enemy_state = get_enemy_state()
+	previous_turn_state = "%s:%d" % [str(battle.get("is_player_turn")), int(battle.get("active_enemy_index"))]
+	previous_highlight_state = get_highlight_state()
 
 	queue_redraw()
 
@@ -269,6 +497,7 @@ func _draw() -> void:
 	)
 
 	draw_board_tiles()
+	draw_action_highlights()
 	draw_obstacles()
 	draw_characters()
 
@@ -308,6 +537,82 @@ func draw_board_tiles() -> void:
 				]),
 				grid_color,
 				1.0
+			)
+
+
+func draw_action_highlights() -> void:
+	if not is_instance_valid(battle):
+		return
+
+	var is_player_turn := bool(battle.get("is_player_turn"))
+	if not is_player_turn:
+		return
+
+	var move_mode_active := bool(battle.get("move_mode"))
+	var player_moved := bool(battle.get("player_moved"))
+	var attack_mode_active := bool(battle.get("attack_mode"))
+
+	# Blue tiles show where the player can move.
+	if not player_moved and (move_mode_active or not attack_mode_active):
+		var reachable: Array = battle.call("get_reachable_move_tiles")
+		for tile in reachable:
+			draw_colored_polygon(
+				tile_polygon(tile),
+				Color(0.20, 0.62, 1.0, 0.30)
+			)
+			draw_polyline(
+				PackedVector2Array([
+					tile_polygon(tile)[0],
+					tile_polygon(tile)[1],
+					tile_polygon(tile)[2],
+					tile_polygon(tile)[3],
+					tile_polygon(tile)[0]
+				]),
+				Color("#70c5ff"),
+				2.0
+			)
+
+	# Red tiles show enemies that can currently be attacked.
+	if attack_mode_active:
+		var target_indices: Array = battle.call("get_attackable_enemy_indices")
+		var enemies: Array = battle.get("enemies")
+		for target_index in target_indices:
+			if target_index < 0 or target_index >= enemies.size():
+				continue
+			var target_tile: Vector2i = enemies[target_index]["tile"]
+			draw_colored_polygon(
+				tile_polygon(target_tile),
+				Color(1.0, 0.20, 0.28, 0.28)
+			)
+			draw_polyline(
+				PackedVector2Array([
+					tile_polygon(target_tile)[0],
+					tile_polygon(target_tile)[1],
+					tile_polygon(target_tile)[2],
+					tile_polygon(target_tile)[3],
+					tile_polygon(target_tile)[0]
+				]),
+				Color("#ff6574"),
+				3.0
+			)
+
+	# A gold outline marks the currently selected enemy.
+	var selected_index := int(battle.get("selected_enemy_index"))
+	if selected_index >= 0 and selected_index < battle.get("enemies").size():
+		var selected_data: Dictionary = battle.get("enemies")[selected_index]
+		var selected_unit := selected_data["unit"] as EnemyBase
+		if selected_unit != null and selected_unit.is_alive():
+			var selected_points := tile_polygon(selected_data["tile"])
+			draw_polyline(
+				PackedVector2Array([
+					selected_points[0],
+					selected_points[1],
+					selected_points[2],
+					selected_points[3],
+					selected_points[0]
+				]),
+				Color("#ffe17a"),
+				3.0
 			)
 
 
@@ -375,30 +680,44 @@ func draw_obstacles() -> void:
 func draw_characters() -> void:
 	var player_tile: Vector2i = battle.get("player_tile")
 	var selected_character := str(battle.get("selected_character"))
+	var player_is_active := bool(battle.get("is_player_turn"))
 
 	draw_character(
 		player_tile,
 		Color("#62d6d0"),
-		selected_character.to_upper()
+		selected_character.to_upper(),
+		int(battle.get("player_health")),
+		int(battle.get("player_max_health")),
+		Color("#62d68b"),
+		player_is_active
 	)
 
 	var enemies: Array = battle.get("enemies")
+	var active_enemy_index := int(battle.get("active_enemy_index"))
 
-	for enemy in enemies:
+	for enemy_index in range(enemies.size()):
+		var enemy: Dictionary = enemies[enemy_index]
 		var unit := enemy["unit"] as EnemyBase
 
 		if unit != null and unit.is_alive():
 			draw_character(
 				enemy["tile"],
 				battle.call("_get_enemy_color", unit),
-				unit.display_name
+				unit.display_name,
+				unit.health,
+				unit.max_health,
+				Color("#ed6474"),
+				not player_is_active and enemy_index == active_enemy_index
 			)
-
 
 func draw_character(
 	tile: Vector2i,
 	character_color: Color,
-	label_text: String
+	label_text: String,
+	current_hp: int,
+	maximum_hp: int,
+	health_color: Color,
+	is_active: bool
 ) -> void:
 	var center := tile_center(tile)
 
@@ -411,6 +730,18 @@ func draw_character(
 		]),
 		Color("#111019")
 	)
+
+	# Only the unit currently taking its turn gets a gold marker.
+	if is_active:
+		draw_arc(
+			center + Vector2(0, -19),
+			18.0,
+			0.0,
+			TAU,
+			32,
+			Color("#f5d76e"),
+			2.5
+		)
 
 	draw_circle(
 		center + Vector2(0, -19),
@@ -430,12 +761,55 @@ func draw_character(
 		Color.WHITE
 	)
 
+	# Character name above the health bar.
 	draw_string(
 		ThemeDB.fallback_font,
-		center + Vector2(-45, -40),
+		center + Vector2(-45, -61),
 		label_text,
 		HORIZONTAL_ALIGNMENT_CENTER,
 		90,
-		12,
+		11,
+		Color.WHITE
+	)
+
+	# Health bar background.
+	var bar_width := 46.0
+	var bar_height := 6.0
+	var bar_position := center + Vector2(-bar_width * 0.5, -48.0)
+
+	draw_rect(
+		Rect2(bar_position, Vector2(bar_width, bar_height)),
+		Color("#17151f")
+	)
+
+	# Current health fill.
+	var health_ratio := 0.0
+	if maximum_hp > 0:
+		health_ratio = clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
+
+	draw_rect(
+		Rect2(
+			bar_position + Vector2(1.0, 1.0),
+			Vector2((bar_width - 2.0) * health_ratio, bar_height - 2.0)
+		),
+		health_color
+	)
+
+	# Thin outline keeps the bar visible against different terrain.
+	draw_rect(
+		Rect2(bar_position, Vector2(bar_width, bar_height)),
+		Color("#090910"),
+		false,
+		1.0
+	)
+
+	# Small HP value above the bar.
+	draw_string(
+		ThemeDB.fallback_font,
+		center + Vector2(-35, -51),
+		"%d/%d" % [current_hp, maximum_hp],
+		HORIZONTAL_ALIGNMENT_CENTER,
+		70,
+		8,
 		Color.WHITE
 	)

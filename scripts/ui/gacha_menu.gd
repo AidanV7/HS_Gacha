@@ -4,21 +4,21 @@ class_name GachaMenu
 # Main weapon gacha screen.
 # WeaponManager must be an Autoload.
 
-const BACKGROUND := Color("#10121f")
-const PANEL := Color("#1b2033")
-const PANEL_LIGHT := Color("#252d45")
-const TEXT_MAIN := Color("#f3f4ff")
-const TEXT_MUTED := Color("#a4acc5")
-const CYAN := Color("#43e4e8")
-const PURPLE := Color("#b66cff")
-const GOLD := Color("#ffd166")
+const BACKGROUND := Color("#171717")
+const PANEL := Color("#242321")
+const PANEL_LIGHT := Color("#302e2a")
+const TEXT_MAIN := Color("#eee7d8")
+const TEXT_MUTED := Color("#aaa397")
+const CYAN := Color("#d18b45")
+const PURPLE := Color("#bd8750")
+const GOLD := Color("#e4b45d")
 
 const RARITY_COLORS := {
 	"Common": Color("#aeb6c4"),
 	"Uncommon": Color("#68d391"),
 	"Rare": Color("#62a8ff"),
 	"Epic": Color("#c084fc"),
-	"Legendary": Color("#ffd166")
+	"Legendary": Color("#e4b45d")
 }
 
 var selected_character: String = "John"
@@ -36,6 +36,15 @@ var roll_button: Button
 var inventory_count_label: Label
 var is_rolling: bool = false
 var ui_root: Control
+var tutorial_overlay: ColorRect
+var tutorial_card: PanelContainer
+var tutorial_title: Label
+var tutorial_text: Label
+var tutorial_button: Button
+var tutorial_character_option: OptionButton
+var tutorial_step: int = 0
+var tutorial_active: bool = false
+var waiting_for_equip: bool = false
 
 
 func _ready() -> void:
@@ -52,6 +61,9 @@ func _ready() -> void:
 
 	_build_interface()
 	_refresh()
+
+	if not WeaponManager.gacha_tutorial_completed:
+		_start_gacha_tutorial()
 
 
 func _build_interface() -> void:
@@ -97,10 +109,10 @@ func _build_header(parent: VBoxContainer) -> void:
 	title_stack.add_theme_constant_override("separation", 2)
 	header.add_child(title_stack)
 
-	var title := _make_label("WEAPON CONJURING", 30, TEXT_MAIN)
+	var title := _make_label("WEAPON TERMINAL", 30, TEXT_MAIN)
 	title_stack.add_child(title)
 
-	var subtitle := _make_label("TURN GRIST INTO SOMETHING USEFUL.", 11, CYAN)
+	var subtitle := _make_label("TRADE GRIST FOR EQUIPMENT.", 11, CYAN)
 	title_stack.add_child(subtitle)
 
 	grist_label = _make_label("GRIST: 0", 18, GOLD)
@@ -129,7 +141,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	summon_layout.add_theme_constant_override("separation", 14)
 	summon_panel.add_child(summon_layout)
 
-	var banner := _make_label("CURRENT SUMMON", 14, CYAN)
+	var banner := _make_label("WEAPON REQUISITION", 14, CYAN)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summon_layout.add_child(banner)
 
@@ -149,7 +161,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 
 	var display := PanelContainer.new()
 	display.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	display.add_theme_stylebox_override("panel", _panel_style(PANEL_LIGHT, Color("#35415e"), 2, 16))
+	display.add_theme_stylebox_override("panel", _panel_style(PANEL_LIGHT, Color("#5a5145"), 1, 2))
 	summon_layout.add_child(display)
 
 	var display_center := CenterContainer.new()
@@ -165,7 +177,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	summon_icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	display_stack.add_child(summon_icon)
 
-	var prompt := _make_label("A NEW WEAPON AWAITS", 17, TEXT_MAIN)
+	var prompt := _make_label("SELECT A WEAPON TO REQUISITION", 17, TEXT_MAIN)
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	display_stack.add_child(prompt)
 
@@ -174,7 +186,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	rates.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summon_layout.add_child(rates)
 
-	roll_button = _make_button("SUMMON WEAPON  •  %d GRIST" % WeaponManager.ROLL_COST, Color("#245d70"))
+	roll_button = _make_button("SUMMON WEAPON  •  %d GRIST" % WeaponManager.ROLL_COST, Color("#80502d"))
 	roll_button.custom_minimum_size = Vector2(0, 58)
 	roll_button.add_theme_font_size_override("font_size", 18)
 	roll_button.pressed.connect(_on_roll_pressed)
@@ -199,7 +211,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	result_layout.add_theme_constant_override("separation", 9)
 	result_panel.add_child(result_layout)
 
-	result_layout.add_child(_make_label("LATEST SUMMON", 13, CYAN))
+	result_layout.add_child(_make_label("RECENT ACQUISITION", 13, CYAN))
 	result_rarity_label = _make_label("NO RESULT YET", 12, TEXT_MUTED)
 	result_layout.add_child(result_rarity_label)
 	result_name_label = _make_label("Your next weapon", 23, TEXT_MAIN)
@@ -223,7 +235,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	var inventory_header := HBoxContainer.new()
 	inventory_layout.add_child(inventory_header)
 
-	var inventory_title := _make_label("YOUR WEAPONS", 14, TEXT_MAIN)
+	var inventory_title := _make_label("WEAPON STORAGE", 14, TEXT_MAIN)
 	inventory_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inventory_header.add_child(inventory_title)
 
@@ -239,6 +251,130 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	inventory_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inventory_list.add_theme_constant_override("separation", 7)
 	scroll.add_child(inventory_list)
+
+
+func _start_gacha_tutorial() -> void:
+	tutorial_active = true
+	tutorial_step = 0
+	_build_tutorial_overlay()
+	_update_tutorial()
+
+
+func _build_tutorial_overlay() -> void:
+	tutorial_overlay = ColorRect.new()
+	tutorial_overlay.color = Color(0, 0, 0, 0.72)
+	tutorial_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tutorial_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	ui_root.add_child(tutorial_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tutorial_overlay.add_child(center)
+
+	tutorial_card = PanelContainer.new()
+	tutorial_card.custom_minimum_size = Vector2(440, 220)
+	tutorial_card.add_theme_stylebox_override(
+		"panel",
+		_panel_style(Color("#25231f"), Color("#d18b45"), 2, 2)
+	)
+	center.add_child(tutorial_card)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	tutorial_card.add_child(content)
+
+	tutorial_title = _make_label("FIRST WEAPON", 22, Color("#e4b45d"))
+	content.add_child(tutorial_title)
+
+	tutorial_text = _make_label("", 14, TEXT_MAIN)
+	tutorial_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tutorial_text.custom_minimum_size.y = 86
+	content.add_child(tutorial_text)
+
+	tutorial_character_option = OptionButton.new()
+	tutorial_character_option.add_item("JOHN")
+	tutorial_character_option.add_item("ROSE")
+	tutorial_character_option.custom_minimum_size = Vector2(0, 38)
+	tutorial_character_option.item_selected.connect(_on_tutorial_character_selected)
+	content.add_child(tutorial_character_option)
+
+	tutorial_button = _make_button("CONTINUE", Color("#80502d"))
+	tutorial_button.custom_minimum_size = Vector2(0, 42)
+	tutorial_button.pressed.connect(_on_tutorial_button_pressed)
+	content.add_child(tutorial_button)
+
+
+func _update_tutorial() -> void:
+	if not tutorial_active:
+		return
+
+	tutorial_character_option.visible = tutorial_step == 1
+
+	match tutorial_step:
+		0:
+			tutorial_title.text = "WELCOME TO THE WEAPON TERMINAL"
+			tutorial_text.text = "Weapons are collected here using Grist. You can equip different weapons to change your character's stats and special ability."
+			tutorial_button.text = "START"
+		1:
+			tutorial_title.text = "CHOOSE YOUR CHARACTER"
+			tutorial_text.text = "Choose who will receive the first weapon. John uses melee weapons. Rose uses ranged weapons. You can collect weapons for both later."
+			tutorial_character_option.visible = true
+			tutorial_character_option.select(0 if selected_character == "John" else 1)
+			tutorial_button.text = "CONTINUE"
+		2:
+			tutorial_title.text = "YOUR FIRST WEAPON IS FREE"
+			tutorial_text.text = "Your first summon costs no Grist. It is guaranteed to give you a weapon with a special ability. Press the highlighted FREE SUMMON button when you're ready."
+			tutorial_button.text = "FREE SUMMON"
+		3:
+			tutorial_title.text = "EQUIP YOUR NEW WEAPON"
+			tutorial_text.text = "Your new weapon is in Weapon Storage. Equip it before leaving. Its stat bonuses and special ability will be active in battle."
+			tutorial_button.text = "GOT IT"
+		4:
+			tutorial_title.text = "YOU'RE READY"
+			tutorial_text.text = "That's the weapon terminal. In battle, move into range, choose a target, attack, and use your weapon's special ability when it matters. Grist comes from defeated enemies."
+			tutorial_button.text = "FINISH"
+			waiting_for_equip = false
+
+
+func _on_tutorial_character_selected(index: int) -> void:
+	selected_character = "John" if index == 0 else "Rose"
+	character_option.select(index)
+	_refresh()
+
+
+func _on_tutorial_button_pressed() -> void:
+	if not tutorial_active:
+		return
+
+	match tutorial_step:
+		0:
+			tutorial_step = 1
+			_update_tutorial()
+		1:
+			tutorial_step = 2
+			_update_tutorial()
+		2:
+			if not WeaponManager.gacha_free_roll_available:
+				tutorial_step = 3
+				_update_tutorial()
+				return
+			tutorial_overlay.visible = false
+			_on_roll_pressed()
+		3:
+			tutorial_overlay.visible = false
+			status_label.text = "Equip the weapon in Weapon Storage to continue."
+			waiting_for_equip = true
+		4:
+			_finish_gacha_tutorial()
+
+
+func _finish_gacha_tutorial() -> void:
+	tutorial_active = false
+	WeaponManager.gacha_tutorial_completed = true
+	WeaponManager.save_tutorial_progress()
+	if is_instance_valid(tutorial_overlay):
+		tutorial_overlay.queue_free()
+	_refresh()
 
 
 func _make_label(value: String, font_size: int, color: Color) -> Label:
@@ -263,7 +399,7 @@ func _make_button(value: String, color: Color) -> Button:
 
 func _make_panel(color: Color) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _panel_style(color, Color("#35415e"), 1, 12))
+	panel.add_theme_stylebox_override("panel", _panel_style(color, Color("#51483d"), 1, 2))
 	return panel
 
 
@@ -272,7 +408,7 @@ func _panel_style(fill: Color, border: Color, border_width: int, radius: int) ->
 	style.bg_color = fill
 	style.border_color = border
 	style.set_border_width_all(border_width)
-	style.set_corner_radius_all(radius)
+	style.set_corner_radius_all(mini(radius, 3))
 	style.content_margin_left = 14
 	style.content_margin_right = 14
 	style.content_margin_top = 12
@@ -291,9 +427,9 @@ func _on_roll_pressed() -> void:
 
 	is_rolling = true
 	roll_button.disabled = true
-	status_label.text = "Conjuring weapon..."
+	status_label.text = "Processing requisition..."
 	result_rarity_label.text = "SUMMONING..."
-	result_name_label.text = "Something is forming..."
+	result_name_label.text = "Processing..."
 	result_description_label.text = ""
 	result_stats_label.text = ""
 
@@ -304,7 +440,11 @@ func _on_roll_pressed() -> void:
 	pulse.parallel().tween_property(summon_icon, "rotation", TAU, 0.36)
 	await pulse.finished
 
-	var result: Dictionary = WeaponManager.roll_weapon(selected_character)
+	var result: Dictionary
+	if WeaponManager.gacha_free_roll_available:
+		result = WeaponManager.roll_tutorial_weapon(selected_character)
+	else:
+		result = WeaponManager.roll_weapon(selected_character)
 	if not bool(result.get("success", false)):
 		status_label.text = str(result.get("message", "Roll failed."))
 		result_rarity_label.text = "SUMMON FAILED"
@@ -313,6 +453,11 @@ func _on_roll_pressed() -> void:
 		result_stats_label.text = ""
 	else:
 		_show_result(result)
+		if tutorial_active:
+			tutorial_step = 3
+			_update_tutorial()
+			if is_instance_valid(tutorial_overlay):
+				tutorial_overlay.visible = true
 
 	is_rolling = false
 	roll_button.disabled = false
@@ -353,7 +498,11 @@ func _refresh() -> void:
 		return
 
 	grist_label.text = "GRIST: %d" % WeaponManager.grist
-	roll_button.text = "SUMMON WEAPON  •  %d GRIST" % WeaponManager.ROLL_COST
+	if WeaponManager.gacha_free_roll_available:
+		roll_button.text = "FIRST SUMMON  •  FREE"
+	else:
+		roll_button.text = "SUMMON WEAPON  •  %d GRIST" % WeaponManager.ROLL_COST
+	roll_button.disabled = is_rolling
 
 	for child in inventory_list.get_children():
 		child.queue_free()
@@ -391,7 +540,7 @@ func _refresh() -> void:
 		var weapon_info := _make_label("%s  •  ATK +%d" % [rarity.to_upper(), int(weapon.get("attack", 0))], 10, rarity_color)
 		details.add_child(weapon_info)
 
-		var equip_button := _make_button("EQUIPPED" if weapon_id == equipped_id else "EQUIP", Color("#285b50"))
+		var equip_button := _make_button("EQUIPPED" if weapon_id == equipped_id else "EQUIP", Color("#465c48"))
 		equip_button.disabled = weapon_id == equipped_id
 		equip_button.custom_minimum_size = Vector2(92, 36)
 		equip_button.pressed.connect(_on_equip_pressed.bind(weapon_id))
@@ -401,6 +550,11 @@ func _refresh() -> void:
 func _on_equip_pressed(weapon_id: String) -> void:
 	if WeaponManager.equip_weapon(selected_character, weapon_id):
 		status_label.text = "%s equipped." % WeaponManager.get_weapon_name(weapon_id)
+		if tutorial_active and tutorial_step == 3:
+			tutorial_step = 4
+			_update_tutorial()
+			if is_instance_valid(tutorial_overlay):
+				tutorial_overlay.visible = true
 	_refresh()
 
 

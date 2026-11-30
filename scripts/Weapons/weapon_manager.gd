@@ -5,6 +5,8 @@ extends Node
 const ROLL_COST := 50
 
 var grist: int = 0
+var gacha_free_roll_available: bool = true
+var gacha_tutorial_completed: bool = false
 var inventory: Array[String] = []
 var equipped: Dictionary = {
 	"John": "john_basic_hammer",
@@ -34,13 +36,13 @@ var weapon_data: Dictionary = {
 		"name": "Greatsword", "character": "John", "rarity": "Rare",
 		"attack": 20, "critical": 0.0, "defense": 2, "dodge": -2.0,
 		"movement": -1, "range": 0, "ability": "heavy_strike",
-		"description": "Heavy attacks deal 50% extra damage."
+		"description": "Special: Heavy Strike deals 75% extra damage."
 	},
 	"john_soul_hammer": {
 		"name": "Soul Hammer", "character": "John", "rarity": "Epic",
 		"attack": 15, "critical": 10.0, "defense": 5, "dodge": 0.0,
 		"movement": 0, "range": 0, "ability": "life_steal",
-		"description": "Restores health equal to 20% of damage dealt."
+		"description": "Special: Life Steal restores 35% of damage dealt as health."
 	},
 	"rose_basic_wand": {
 		"name": "Basic Wand", "character": "Rose", "rarity": "Common",
@@ -64,13 +66,13 @@ var weapon_data: Dictionary = {
 		"name": "Dark Tome", "character": "Rose", "rarity": "Rare",
 		"attack": 10, "critical": 5.0, "defense": 0, "dodge": 3.0,
 		"movement": 0, "range": 0, "ability": "double_strike",
-		"description": "Has a chance to fire a second attack."
+		"description": "Special: Double Strike hits a second time for 70% damage."
 	},
 	"rose_void_staff": {
 		"name": "Void Staff", "character": "Rose", "rarity": "Epic",
 		"attack": 18, "critical": 8.0, "defense": 0, "dodge": 0.0,
 		"movement": 0, "range": 1, "ability": "heavy_strike",
-		"description": "A powerful staff with a heavy arcane strike."
+		"description": "Special: Heavy Strike deals 75% extra arcane damage."
 	}
 }
 
@@ -109,6 +111,27 @@ func spend_grist(amount: int) -> bool:
 	grist -= amount
 	_save_data()
 	return true
+
+
+func roll_tutorial_weapon(character: String) -> Dictionary:
+	if character != "John" and character != "Rose":
+		return {"success": false, "message": "Choose John or Rose first."}
+
+	if not gacha_free_roll_available:
+		return {"success": false, "message": "The free first summon has already been claimed."}
+
+	var guaranteed_id := "john_greatsword" if character == "John" else "rose_dark_tome"
+	if not weapon_data.has(guaranteed_id):
+		return {"success": false, "message": "The tutorial weapon is missing."}
+
+	gacha_free_roll_available = false
+	var result: Dictionary = weapon_data[guaranteed_id].duplicate(true)
+	result["id"] = guaranteed_id
+	result["success"] = true
+	result["duplicate"] = inventory.has(guaranteed_id)
+	inventory.append(guaranteed_id)
+	_save_data()
+	return result
 
 
 func roll_weapon(character: String) -> Dictionary:
@@ -222,12 +245,16 @@ func get_save_data() -> Dictionary:
 	return {
 		"grist": grist,
 		"inventory": inventory.duplicate(),
-		"equipped": equipped.duplicate(true)
+		"equipped": equipped.duplicate(true),
+		"gacha_free_roll_available": gacha_free_roll_available,
+		"gacha_tutorial_completed": gacha_tutorial_completed
 	}
 
 
 func load_save_data(data: Dictionary) -> void:
 	grist = maxi(0, int(data.get("grist", 0)))
+	gacha_free_roll_available = bool(data.get("gacha_free_roll_available", true))
+	gacha_tutorial_completed = bool(data.get("gacha_tutorial_completed", false))
 	inventory.clear()
 
 	var saved_inventory: Variant = data.get("inventory", [])
@@ -255,12 +282,18 @@ func load_save_data(data: Dictionary) -> void:
 
 func reset_for_new_game() -> void:
 	grist = 0
+	gacha_free_roll_available = true
+	gacha_tutorial_completed = false
 	inventory.clear()
 	equipped = {
 		"John": "john_basic_hammer",
 		"Rose": "rose_basic_wand"
 	}
 	_add_starting_weapons()
+
+
+func save_tutorial_progress() -> void:
+	_save_data()
 
 
 func _save_data() -> void:

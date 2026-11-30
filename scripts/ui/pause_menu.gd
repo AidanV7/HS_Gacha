@@ -3,15 +3,16 @@ extends Control
 const MAIN_MENU_PATH := "res://scenes/main_menu.tscn"
 const HOME_BASE_PATH := "res://scenes/home_base.tscn"
 const BATTLE_SCENE_PATH := "res://scenes/battle_scene.tscn"
+const SettingsPanelScript = preload("res://scripts/ui/settings_panel.gd")
 
-# Menu layout
+# Menu layout.
 const BUTTON_WIDTH := 290.0
 const BUTTON_HEIGHT := 56.0
 const BUTTON_SEPARATION := 8
 const PANEL_WIDTH := 330.0
 const PANEL_PADDING := 18.0
 
-# Button animations
+# Button animations.
 const HOVER_SCALE := 1.05
 const PRESSED_SCALE := 0.94
 const ANIMATION_SPEED := 0.12
@@ -22,6 +23,8 @@ var center_container: CenterContainer
 
 var title_label: Label
 var status_label: Label
+var settings_panel: PanelContainer
+var settings_center: CenterContainer
 
 var resume_button: BaseButton
 var save_button: BaseButton
@@ -33,11 +36,11 @@ var quit_button: BaseButton
 var button_tweens: Dictionary = {}
 var button_scales: Dictionary = {}
 
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("pause_menu")
 
-	# Find the layout nodes, supporting the current scene structure.
+	# Find the menu layout.
 	center_container = find_child("CenterContainer", true, false) as CenterContainer
 	panel = find_child("PanelContainer", true, false) as PanelContainer
 	menu_container = find_child("VBoxContainer", true, false) as VBoxContainer
@@ -49,7 +52,7 @@ func _ready() -> void:
 	title_label = menu_container.get_node_or_null("Title") as Label
 	status_label = menu_container.get_node_or_null("StatusLabel") as Label
 
-	# Find existing buttons or create missing ones.
+	# Find or create the buttons.
 	resume_button = _get_or_create_button("ResumeButton", "RESUME")
 	save_button = _get_or_create_button("SaveButton", "SAVE GAME")
 	load_button = _get_or_create_button("LoadButton", "LOAD GAME")
@@ -57,14 +60,14 @@ func _ready() -> void:
 	main_menu_button = _get_or_create_button("MenuButton", "MAIN MENU")
 	quit_button = _get_or_create_button("QuitButton", "QUIT GAME")
 
-	# Remove old unused buttons.
+	# Remove unused buttons.
 	_remove_button_if_present("SettingsButton2")
 	_remove_button_if_present("FurnitureButton")
 	_remove_button_if_present("LevelSelectButton")
 	_remove_button_if_present("HomeBaseButton")
 	_remove_button_if_present("DeleteSaveButton")
 
-	# Arrange buttons in the correct order.
+	# Set the button order.
 	var ordered_buttons: Array[BaseButton] = [
 		resume_button,
 		save_button,
@@ -82,7 +85,7 @@ func _ready() -> void:
 		_style_button(button)
 		menu_container.add_child(button)
 
-	# Layout settings.
+	# Set the layout.
 	menu_container.add_theme_constant_override(
 		"separation",
 		BUTTON_SEPARATION
@@ -91,7 +94,7 @@ func _ready() -> void:
 	menu_container.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	menu_container.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-	# Title.
+	# Add the title.
 	if title_label != null:
 		title_label.text = "PAUSED"
 		title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -99,7 +102,7 @@ func _ready() -> void:
 		title_label.add_theme_font_size_override("font_size", 25)
 		title_label.custom_minimum_size.y = 38
 
-	# Panel styling and sizing.
+	# Style the panel.
 	if panel != null:
 		panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 		panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -109,13 +112,13 @@ func _ready() -> void:
 			_make_panel_style()
 		)
 
-	# Make the CenterContainer fill the viewport.
+	# Fill the screen.
 	if center_container != null:
 		center_container.set_anchors_and_offsets_preset(
 			Control.PRESET_FULL_RECT
 		)
 
-	# Connect button actions.
+	# Connect the buttons.
 	_connect_button(resume_button, _on_resume_pressed)
 	_connect_button(save_button, _on_save_pressed)
 	_connect_button(load_button, _on_load_pressed)
@@ -123,7 +126,7 @@ func _ready() -> void:
 	_connect_button(main_menu_button, _on_main_menu_pressed)
 	_connect_button(quit_button, _on_quit_pressed)
 
-	# Add animations.
+	# Set up button animations.
 	for button in ordered_buttons:
 		_setup_button_animation(button)
 
@@ -131,10 +134,7 @@ func _ready() -> void:
 
 	hide()
 
-
-# --------------------------------------------------
-# BUTTON CREATION AND STYLING
-# --------------------------------------------------
+# Create and style buttons.
 
 func _get_or_create_button(
 	button_name: String,
@@ -154,7 +154,6 @@ func _get_or_create_button(
 
 	return button
 
-
 func _set_button_text(button: BaseButton, button_text: String) -> void:
 	if button is Button:
 		(button as Button).text = button_text
@@ -169,13 +168,11 @@ func _set_button_text(button: BaseButton, button_text: String) -> void:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_size_override("font_size", 19)
 
-
 func _remove_button_if_present(button_name: String) -> void:
 	var button := menu_container.get_node_or_null(button_name)
 
 	if button != null:
 		button.queue_free()
-
 
 func _style_button(button: BaseButton) -> void:
 	button.custom_minimum_size = Vector2(
@@ -194,7 +191,6 @@ func _style_button(button: BaseButton) -> void:
 
 	_setup_button_label(button)
 
-
 func _setup_button_label(button: BaseButton) -> void:
 	var label := button.get_node_or_null("Label") as Label
 
@@ -203,7 +199,6 @@ func _setup_button_label(button: BaseButton) -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
 
 func _make_panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -218,10 +213,7 @@ func _make_panel_style() -> StyleBoxFlat:
 
 	return style
 
-
-# --------------------------------------------------
-# BUTTON ANIMATIONS
-# --------------------------------------------------
+# Button animations.
 
 func _setup_button_animation(button: BaseButton) -> void:
 	button.pivot_offset = button.size / 2.0
@@ -243,7 +235,6 @@ func _setup_button_animation(button: BaseButton) -> void:
 		_on_button_up.bind(button)
 	)
 
-
 func _on_button_hover(button: BaseButton) -> void:
 	if button.disabled:
 		return
@@ -253,7 +244,6 @@ func _on_button_hover(button: BaseButton) -> void:
 		button_scales[button] * HOVER_SCALE,
 		Color(1.15, 1.15, 1.15, 1.0)
 	)
-
 
 func _on_button_exit(button: BaseButton) -> void:
 	if button.disabled:
@@ -265,7 +255,6 @@ func _on_button_exit(button: BaseButton) -> void:
 		Color.WHITE
 	)
 
-
 func _on_button_down(button: BaseButton) -> void:
 	if button.disabled:
 		return
@@ -275,7 +264,6 @@ func _on_button_down(button: BaseButton) -> void:
 		button_scales[button] * PRESSED_SCALE,
 		Color(0.75, 0.75, 0.75, 1.0)
 	)
-
 
 func _on_button_up(button: BaseButton) -> void:
 	if button.disabled:
@@ -287,7 +275,6 @@ func _on_button_up(button: BaseButton) -> void:
 		_on_button_hover(button)
 	else:
 		_on_button_exit(button)
-
 
 func _animate_button(
 	button: BaseButton,
@@ -322,17 +309,21 @@ func _animate_button(
 		ANIMATION_SPEED
 	)
 
+# Pause menu controls.
 
-# --------------------------------------------------
-# PAUSE MENU CONTROLS
-# --------------------------------------------------
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and not event.is_echo():
-		if visible:
-			close_menu()
-		else:
-			open_menu()
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			if is_instance_valid(settings_center):
+				_close_settings()
+			else:
+				close_menu()
+
+			get_viewport().set_input_as_handled()
 
 
 func open_menu() -> void:
@@ -340,19 +331,14 @@ func open_menu() -> void:
 	get_tree().paused = true
 	_update_load_button()
 
-
 func close_menu() -> void:
 	hide()
 	get_tree().paused = false
 
-
-# --------------------------------------------------
-# BUTTON ACTIONS
-# --------------------------------------------------
+# Button actions.
 
 func _on_resume_pressed() -> void:
 	close_menu()
-
 
 func _on_save_pressed() -> void:
 	var current_scene := get_tree().current_scene
@@ -365,7 +351,6 @@ func _on_save_pressed() -> void:
 		_update_load_button()
 	else:
 		_show_status("There is no active battle to save.")
-
 
 func _on_load_pressed() -> void:
 	if not SaveManager.has_battle_save():
@@ -387,10 +372,26 @@ func _on_load_pressed() -> void:
 			"Could not load saved battle: " + BATTLE_SCENE_PATH
 		)
 
-
 func _on_settings_pressed() -> void:
-	_show_status("Settings coming soon.")
+	if is_instance_valid(settings_panel):
+		settings_panel.queue_free()
 
+	settings_center = CenterContainer.new()
+	settings_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_center.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(settings_center)
+
+	settings_panel = SettingsPanelScript.new()
+	settings_panel.closed.connect(_close_settings)
+	settings_center.add_child(settings_panel)
+	menu_container.hide()
+
+func _close_settings() -> void:
+	if is_instance_valid(settings_center):
+		settings_center.queue_free()
+	settings_center = null
+	settings_panel = null
+	menu_container.show()
 
 func _on_main_menu_pressed() -> void:
 	get_tree().paused = false
@@ -402,27 +403,21 @@ func _on_main_menu_pressed() -> void:
 	if error != OK:
 		push_error("Could not open Main Menu.")
 
-
 func _on_quit_pressed() -> void:
 	get_tree().paused = false
 	get_tree().quit()
 
-
-# --------------------------------------------------
-# STATUS AND SAVE DATA
-# --------------------------------------------------
+# Status and save data.
 
 func _update_load_button() -> void:
 	if load_button != null:
 		load_button.disabled = not SaveManager.has_battle_save()
-
 
 func _show_status(message: String) -> void:
 	print(message)
 
 	if status_label != null:
 		status_label.text = message
-
 
 func _connect_button(
 	button: BaseButton,

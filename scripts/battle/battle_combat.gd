@@ -12,7 +12,7 @@ func setup(battle_scene: Node) -> void:
 	battle = battle_scene
 
 
-func attack(target_index: int = -1) -> void:
+func attack(target_index: int = -1, use_special: bool = false) -> void:
 	if not _valid_battle():
 		return
 	if bool(battle.get("battle_over")) or bool(battle.get("player_attacked")):
@@ -50,29 +50,47 @@ func attack(target_index: int = -1) -> void:
 	var damage := int(battle.get("player_attack"))
 	var critical_chance := float(battle.get("player_critical_chance"))
 
-	if ability == "heavy_strike":
-		damage = int(round(damage * 1.5))
+	if use_special and ability == "heavy_strike":
+		damage = int(round(damage * 1.75))
 
 	var critical_hit := randf() * 100.0 < critical_chance
 	if critical_hit:
 		damage *= 2
 
 	unit.take_damage(damage)
+	_show_hit_feedback(selected_enemy["tile"], damage, critical_hit, false)
+
+	if use_special and ability == "heavy_strike":
+		_show_weapon_effect("show_heavy_strike_effect", selected_enemy["tile"])
+
+	if use_special and ability == "double_strike":
+		_show_weapon_effect("show_double_strike_effect", selected_enemy["tile"])
+
 	var total_damage := damage
 
-	if ability == "double_strike" and unit.is_alive():
-		var second_damage := maxi(1, int(round(damage * 0.5)))
+	if use_special and ability == "double_strike" and unit.is_alive():
+		var second_damage := maxi(1, int(round(damage * 0.7)))
 		unit.take_damage(second_damage)
+		_show_hit_feedback(selected_enemy["tile"], second_damage, false, false)
 		total_damage += second_damage
 
-	if ability == "life_steal":
-		var heal_amount := maxi(1, int(round(float(total_damage) * 0.2)))
-		battle.set("player_health", mini(
+	if use_special and ability == "life_steal":
+		var old_health := int(battle.get("player_health"))
+		var heal_amount := maxi(1, int(round(float(total_damage) * 0.35)))
+		var new_health := mini(
 			int(battle.get("player_max_health")),
-			int(battle.get("player_health")) + heal_amount
-		))
+			old_health + heal_amount
+		)
+		var actual_heal := new_health - old_health
+		battle.set("player_health", new_health)
+		_show_life_steal_feedback(selected_enemy["tile"], battle.get("player_tile"), actual_heal)
 
 	battle.set("player_attacked", true)
+	if use_special:
+		battle.set("special_used", true)
+		battle.call("_tutorial_action_completed", "special")
+	else:
+		battle.call("_tutorial_action_completed", "attack")
 
 	if not unit.is_alive():
 		_set_message("You defeated %s! +%d Grist." % [
@@ -84,8 +102,11 @@ func attack(target_index: int = -1) -> void:
 		var xp_reward := BOSS_ENEMY_XP if bool(battle.get("is_boss_stage")) else NORMAL_ENEMY_XP
 		battle.call("_award_character_xp", xp_reward)
 	else:
+		var prefix := "CRITICAL! " if critical_hit else "You dealt "
+		if use_special:
+			prefix = "%s! " % str(battle.call("get_weapon_ability_name")).to_upper()
 		_set_message("%s%d damage to %s." % [
-			"CRITICAL! " if critical_hit else "You dealt ",
+			prefix,
 			total_damage,
 			unit.display_name
 		])
@@ -99,55 +120,99 @@ func attack(target_index: int = -1) -> void:
 func enemy_turn() -> void:
 	if not _valid_battle():
 		return
-	if bool(battle.get("battle_over")):
+	if bool(battle.get("battle_over")) or not bool(battle.get("is_player_turn")):
 		return
+
+	battle.set("is_player_turn", false)
+	battle.set("active_enemy_index", -1)
+	battle.call("_update_interface")
+	battle.queue_redraw()
 
 	var enemies: Array = battle.get("enemies")
 	var messages: Array[String] = []
-	var player_tile: Vector2i = battle.get("player_tile")
-	var player_health := int(battle.get("player_health"))
-	var player_defense := int(battle.get("player_defense"))
-	var dodge_chance := float(battle.get("player_dodge_chance"))
 
 	for i in range(enemies.size()):
+		if bool(battle.get("battle_over")):
+			break
+
 		var enemy_data: Dictionary = enemies[i]
 		var unit := enemy_data["unit"] as EnemyBase
 		if unit == null or not unit.is_alive():
 			continue
 
+		# Highlight only the enemy whose turn is currently running.
+		battle.set("active_enemy_index", i)
+		_set_message("%s's turn." % unit.display_name)
+		battle.call("_update_interface")
+		battle.queue_redraw()
+		await battle.get_tree().create_timer(0.65).timeout
+
+		# Re-read enemy data after the wait in case the battle state changed.
+		enemies = battle.get("enemies")
+		if i >= enemies.size():
+			continue
+		enemy_data = enemies[i]
+		unit = enemy_data["unit"] as EnemyBase
+		if unit == null or not unit.is_alive():
+			continue
+
+		var player_tile: Vector2i = battle.get("player_tile")
+		var player_health := int(battle.get("player_health"))
+		var player_defense := int(battle.get("player_defense"))
+		var dodge_chance := float(battle.get("player_dodge_chance"))
 		var enemy_tile: Vector2i = enemy_data["tile"]
 		var distance := manhattan_distance(player_tile, enemy_tile)
+
 		if distance > unit.attack_range:
 			enemy_tile = move_enemy_toward_player(enemy_tile, unit.move_range, i)
 			enemy_data["tile"] = enemy_tile
 			enemies[i] = enemy_data
+			battle.set("enemies", enemies)
+			battle.queue_redraw()
+			await battle.get_tree().create_timer(0.35).timeout
 			distance = manhattan_distance(player_tile, enemy_tile)
 
 		if distance <= unit.attack_range:
 			if randf() * 100.0 < dodge_chance:
+				_show_dodge_feedback(player_tile)
 				messages.append("You dodged %s's attack!" % unit.display_name)
 			else:
 				var incoming_damage := maxi(1, unit.attack_damage - player_defense)
 				player_health = maxi(0, player_health - incoming_damage)
+				battle.set("player_health", player_health)
+				_show_hit_feedback(player_tile, incoming_damage, false, true)
 				messages.append("%s attacked for %d damage." % [unit.display_name, incoming_damage])
+				battle.queue_redraw()
+
+			_set_message(messages[-1])
+			battle.call("_update_interface")
+			await battle.get_tree().create_timer(0.45).timeout
+
 		if player_health <= 0:
+			battle.set("battle_over", true)
 			break
 
-	battle.set("enemies", enemies)
-	battle.set("player_health", player_health)
+	# End enemy phase and return the highlight to the player.
+	battle.set("active_enemy_index", -1)
+	var updated_enemies: Array = battle.get("enemies")
+	battle.set("enemies", updated_enemies)
 
-	if player_health <= 0:
+	if int(battle.get("player_health")) <= 0:
 		battle.set("battle_over", true)
 		_set_message("Defeat! You were overwhelmed.")
 	elif int(battle.call("_count_living_enemies")) == 0:
 		complete_stage()
 	else:
+		battle.set("is_player_turn", true)
 		battle.set("player_moved", false)
 		battle.set("player_attacked", false)
 		battle.set("move_mode", false)
 		battle.set("attack_mode", false)
+		battle.set("using_weapon_ability", false)
 		battle.set("selected_enemy_index", -1)
 		_set_message("The enemies advance. Your turn." if messages.is_empty() else " ".join(messages))
+		battle.call("_tutorial_action_completed", "end_turn")
+
 	_update_battle()
 
 
@@ -168,6 +233,7 @@ func complete_stage() -> void:
 		return
 	battle.set("stage_completed", true)
 	battle.set("battle_over", true)
+	battle.call("_tutorial_action_completed", "battle_won")
 	_set_message("Victory! You defeated every enemy.")
 	StageData.unlock_next_stage(int(battle.get("stage_index")))
 	battle.call("_award_character_xp", STAGE_CLEAR_XP)
@@ -178,6 +244,50 @@ func complete_stage() -> void:
 
 func manhattan_distance(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x - b.x) + absi(a.y - b.y)
+
+
+
+func _show_hit_feedback(tile: Vector2i, damage: int, critical: bool, target_is_player: bool) -> void:
+	if not is_instance_valid(battle):
+		return
+
+	var board: Node = battle.get("board")
+	if not is_instance_valid(board):
+		return
+
+	board.call("show_damage_number", tile, damage, critical, target_is_player)
+	board.call(
+		"show_hit_flash",
+		tile,
+		Color("#ff6878") if target_is_player else Color("#fff0a6")
+	)
+
+
+func _show_weapon_effect(effect_name: String, tile: Vector2i) -> void:
+	if not is_instance_valid(battle):
+		return
+
+	var board: Node = battle.get("board")
+	if is_instance_valid(board) and board.has_method(effect_name):
+		board.call(effect_name, tile)
+
+
+func _show_life_steal_feedback(from_tile: Vector2i, to_tile: Vector2i, heal_amount: int) -> void:
+	if not is_instance_valid(battle):
+		return
+
+	var board: Node = battle.get("board")
+	if is_instance_valid(board) and board.has_method("show_life_steal_effect"):
+		board.call("show_life_steal_effect", from_tile, to_tile, heal_amount)
+
+
+func _show_dodge_feedback(tile: Vector2i) -> void:
+	if not is_instance_valid(battle):
+		return
+
+	var board: Node = battle.get("board")
+	if is_instance_valid(board):
+		board.call("show_dodge_text", tile)
 
 
 func _update_battle() -> void:
