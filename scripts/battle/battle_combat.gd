@@ -200,6 +200,9 @@ func enemy_turn() -> void:
 	if int(battle.get("player_health")) <= 0:
 		battle.set("battle_over", true)
 		_set_message("Defeat! You were overwhelmed.")
+
+		# The next attempt at this stage will use a new battlefield.
+		StageData.regenerate_stage_map(int(battle.get("stage_index")))
 	elif int(battle.call("_count_living_enemies")) == 0:
 		complete_stage()
 	else:
@@ -214,6 +217,12 @@ func enemy_turn() -> void:
 		battle.call("_tutorial_action_completed", "end_turn")
 
 	_update_battle()
+
+	# Do not let a dead run restore when the player enters the stage again.
+	if int(battle.get("player_health")) <= 0:
+		var save_component: Node = battle.get("battle_save")
+		if is_instance_valid(save_component):
+			save_component.call("delete_saved_battle")
 
 
 func move_enemy_toward_player(start: Vector2i, move_range: int, enemy_index: int) -> Vector2i:

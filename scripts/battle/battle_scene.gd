@@ -246,7 +246,7 @@ func setup_stage(selected_stage: Variant) -> void:
 		int(selected_stage.get("difficulty", 1))
 	)
 
-	map_seed = int(selected_stage.get("map_seed", 1000))
+	map_seed = StageData.get_stage_seed(stage_index)
 
 	map_columns = clampi(
 		int(selected_stage.get("map_columns", 10)),
