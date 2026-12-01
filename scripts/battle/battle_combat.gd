@@ -49,7 +49,7 @@ func attack() -> void:
 	if is_instance_valid(board):
 		board.call("face_unit_toward_tile", "player", enemy_tile)
 		board.call("face_unit_toward_tile", unit, player_tile)
-		await board.play_unit_animation("player", "attack")
+		await board.play_attack_sequence("player", unit, player_tile, enemy_tile)
 
 	if not is_instance_valid(self) or not is_instance_valid(battle):
 		return
@@ -150,7 +150,7 @@ func enemy_turn() -> void:
 			if is_instance_valid(board):
 				board.call("face_unit_toward_tile", unit, player_tile)
 				board.call("face_unit_toward_tile", "player", enemy_tile)
-				await board.play_unit_animation(unit, "attack")
+				await board.play_attack_sequence(unit, "player", enemy_tile, player_tile)
 
 			if not is_instance_valid(self) or not is_instance_valid(battle):
 				return
