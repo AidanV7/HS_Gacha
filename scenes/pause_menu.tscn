@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cyq47wb2c8ggd"]
 
-[ext_resource type="Script" uid="uid://umnvphngqun6" path="res://scripts/pause_menu.gd" id="1_2rp2v"]
+[ext_resource type="Script" uid="uid://umnvphngqun6" path="res://scripts/ui/pause_menu.gd" id="1_2rp2v"]
 [ext_resource type="Texture2D" uid="uid://c5j4fd6towh3g" path="res://Assets 2/UI Assets/blue_button_rectangle_depth_gloss.png" id="2_myx47"]
 
 [node name="PauseMenu" type="Control" unique_id=239468310]

@@ -6,6 +6,7 @@ var state= StatesEnum.IDLE
 var selected_piece: Furniture = null
 const furniture = preload("res://scenes/furniture.tscn")
 const PAUSE_MENU_SCENE: PackedScene = preload("res://scenes/pause_menu.tscn")
+const GACHA_MENU_SCENE: PackedScene = preload("res://scenes/gacha_menu.tscn")
 var occupied_slots = []
 var furniture_list=[]
 const STAGE_SELECT_PATH := "res://scenes/stage_select.tscn"
@@ -16,16 +17,24 @@ var initial_pos
 var timer = 0
 var is_dragging: bool
 var pause_menu: Control
+var gacha_menu: Control
 var menu_open: bool
 func _input(event: InputEvent) -> void:
-	$Control/Label.text=str(get_local_mouse_position())+"\n"+str($Floor.local_to_map(get_local_mouse_position()))+"\n"+str(occupied_slots)+'\n'+str(state)
+	$Control/Label.text=str(get_local_mouse_position())+"\\n"+str($Floor.local_to_map(get_local_mouse_position()))+"\\n"+str(occupied_slots)+'\\n'+str(state)
+
+	# Press G in the home base to open the weapon gacha.
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_G and not menu_open and state == StatesEnum.IDLE:
+			_open_gacha_menu()
+			get_viewport().set_input_as_handled()
+			return
+
 	if Input.is_action_just_pressed("escape"):
 		if menu_open:
-			_open_pause_menu()
-		else:
 			_close_pause_menu()
-	
-	
+		else:
+			_open_pause_menu()
+
 func _ready() -> void:
 	$Walls.rebuild()
 	load_furniture_info()
@@ -208,6 +217,25 @@ func _close_pause_menu() -> void:
 		pause_menu.hide()
 
 	get_tree().paused = false
+
+
+func _open_gacha_menu() -> void:
+	if is_instance_valid(gacha_menu):
+		return
+
+	var instance := GACHA_MENU_SCENE.instantiate()
+	gacha_menu = instance as Control
+
+	if gacha_menu == null:
+		push_error("The root of gacha_menu.tscn must be a Control node.")
+		instance.free()
+		return
+
+	gacha_menu.name = "GachaMenu"
+	gacha_menu.process_mode = Node.PROCESS_MODE_ALWAYS
+	gacha_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	gacha_menu.z_index = 200
+	add_child(gacha_menu)
 
 
 func _on_furniture_pressed() -> void:
