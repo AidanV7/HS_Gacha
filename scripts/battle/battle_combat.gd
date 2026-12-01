@@ -6,16 +6,25 @@ const STAGE_CLEAR_XP := 50
 const GRIST_PER_ENEMY := 10
 
 var battle: Node
+var turn_busy := false
 
 
 func setup(battle_scene: Node) -> void:
 	battle = battle_scene
+	turn_busy = false
+
+
+func _get_board() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_tree().get_first_node_in_group("battle_board")
 
 
 func attack(target_index: int = -1, use_special: bool = false) -> void:
 	if not _valid_battle():
 		return
-	if bool(battle.get("battle_over")) or bool(battle.get("player_attacked")):
+
+	if turn_busy or bool(battle.get("battle_over")) or bool(battle.get("player_attacked")):
 		return
 
 	var enemy_index := target_index
@@ -41,9 +50,19 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 		_set_message("That enemy is outside attack range.")
 		return
 
-	var enemy_data: Dictionary = enemies[enemy_index]
-	var unit := enemy_data["unit"] as EnemyBase
-	if unit == null or not unit.is_alive():
+	turn_busy = true
+	battle.set("player_attacked", true)
+
+	var board := _get_board()
+	var player_tile: Vector2i = battle.get("player_tile")
+	var enemy_tile: Vector2i = selected_enemy["tile"]
+
+	if is_instance_valid(board):
+		board.call("face_unit_toward_tile", "player", enemy_tile)
+		board.call("face_unit_toward_tile", selected_unit, player_tile)
+		await board.play_attack_sequence("player", selected_unit, player_tile, enemy_tile)
+
+	if not is_instance_valid(self) or not is_instance_valid(battle):
 		return
 
 	var ability := str(battle.get("player_weapon_ability"))
@@ -57,7 +76,7 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 	if critical_hit:
 		damage *= 2
 
-	unit.take_damage(damage)
+	selected_unit.take_damage(damage)
 	_show_hit_feedback(selected_enemy["tile"], damage, critical_hit, false)
 
 	if use_special and ability == "heavy_strike":
@@ -68,9 +87,9 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 
 	var total_damage := damage
 
-	if use_special and ability == "double_strike" and unit.is_alive():
+	if use_special and ability == "double_strike" and selected_unit.is_alive():
 		var second_damage := maxi(1, int(round(damage * 0.7)))
-		unit.take_damage(second_damage)
+		selected_unit.take_damage(second_damage)
 		_show_hit_feedback(selected_enemy["tile"], second_damage, false, false)
 		total_damage += second_damage
 
@@ -85,16 +104,15 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 		battle.set("player_health", new_health)
 		_show_life_steal_feedback(selected_enemy["tile"], battle.get("player_tile"), actual_heal)
 
-	battle.set("player_attacked", true)
 	if use_special:
 		battle.set("special_used", true)
 		battle.call("_tutorial_action_completed", "special")
 	else:
 		battle.call("_tutorial_action_completed", "attack")
 
-	if not unit.is_alive():
+	if not selected_unit.is_alive():
 		_set_message("You defeated %s! +%d Grist." % [
-			unit.display_name,
+			selected_unit.display_name,
 			GRIST_PER_ENEMY
 		])
 		WeaponManager.add_grist(GRIST_PER_ENEMY)
@@ -108,30 +126,45 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 		_set_message("%s%d damage to %s." % [
 			prefix,
 			total_damage,
-			unit.display_name
+			selected_unit.display_name
 		])
 
 	battle.set("enemies", enemies)
+
+	if is_instance_valid(board):
+		await board.play_unit_animation(selected_unit, "hurt")
+
+	if not is_instance_valid(self) or not is_instance_valid(battle):
+		return
+
 	if int(battle.call("_count_living_enemies")) == 0:
 		complete_stage()
+
 	_update_battle()
+	turn_busy = false
 
 
 func enemy_turn() -> void:
 	if not _valid_battle():
 		return
-	if bool(battle.get("battle_over")) or not bool(battle.get("is_player_turn")):
+
+	if turn_busy or bool(battle.get("battle_over")) or not bool(battle.get("is_player_turn")):
 		return
 
+	turn_busy = true
 	battle.set("is_player_turn", false)
 	battle.set("active_enemy_index", -1)
 	battle.call("_update_interface")
 	battle.queue_redraw()
 
+	var board := _get_board()
 	var enemies: Array = battle.get("enemies")
 	var messages: Array[String] = []
 
 	for i in range(enemies.size()):
+		if not is_instance_valid(self) or not is_instance_valid(battle):
+			return
+
 		if bool(battle.get("battle_over")):
 			break
 
@@ -164,15 +197,38 @@ func enemy_turn() -> void:
 		var distance := manhattan_distance(player_tile, enemy_tile)
 
 		if distance > unit.attack_range:
-			enemy_tile = move_enemy_toward_player(enemy_tile, unit.move_range, i)
-			enemy_data["tile"] = enemy_tile
-			enemies[i] = enemy_data
-			battle.set("enemies", enemies)
-			battle.queue_redraw()
-			await battle.get_tree().create_timer(0.35).timeout
+			var next_tile := move_enemy_toward_player(
+				enemy_tile,
+				unit.move_range,
+				i
+			)
+
+			if next_tile != enemy_tile:
+				enemy_tile = next_tile
+				enemy_data["tile"] = enemy_tile
+				enemies[i] = enemy_data
+				battle.set("enemies", enemies)
+				battle.queue_redraw()
+
+				if is_instance_valid(board):
+					await board.move_unit_to_tile(unit, enemy_tile)
+				else:
+					await battle.get_tree().create_timer(0.35).timeout
+
+				if not is_instance_valid(self) or not is_instance_valid(battle):
+					return
+
 			distance = manhattan_distance(player_tile, enemy_tile)
 
 		if distance <= unit.attack_range:
+			if is_instance_valid(board):
+				board.call("face_unit_toward_tile", unit, player_tile)
+				board.call("face_unit_toward_tile", "player", enemy_tile)
+				await board.play_attack_sequence(unit, "player", enemy_tile, player_tile)
+
+			if not is_instance_valid(self) or not is_instance_valid(battle):
+				return
+
 			if randf() * 100.0 < dodge_chance:
 				_show_dodge_feedback(player_tile)
 				messages.append("You dodged %s's attack!" % unit.display_name)
@@ -183,6 +239,12 @@ func enemy_turn() -> void:
 				_show_hit_feedback(player_tile, incoming_damage, false, true)
 				messages.append("%s attacked for %d damage." % [unit.display_name, incoming_damage])
 				battle.queue_redraw()
+
+				if is_instance_valid(board):
+					await board.play_unit_animation("player", "hurt")
+
+				if not is_instance_valid(self) or not is_instance_valid(battle):
+					return
 
 			_set_message(messages[-1])
 			battle.call("_update_interface")
@@ -217,6 +279,7 @@ func enemy_turn() -> void:
 		battle.call("_tutorial_action_completed", "end_turn")
 
 	_update_battle()
+	turn_busy = false
 
 	# Do not let a dead run restore when the player enters the stage again.
 	if int(battle.get("player_health")) <= 0:
@@ -253,7 +316,6 @@ func complete_stage() -> void:
 
 func manhattan_distance(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x - b.x) + absi(a.y - b.y)
-
 
 
 func _show_hit_feedback(tile: Vector2i, damage: int, critical: bool, target_is_player: bool) -> void:
