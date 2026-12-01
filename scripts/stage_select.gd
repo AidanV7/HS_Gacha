@@ -7,10 +7,8 @@ var selected_stage: Dictionary = {}
 var home_button: Button
 var main_container: VBoxContainer
 
-
 func _ready() -> void:
 	_build_stage_select()
-
 
 func _build_stage_select() -> void:
 	main_container = VBoxContainer.new()
@@ -44,8 +42,16 @@ func _build_stage_select() -> void:
 
 	_build_stage_list()
 
-
 func _build_stage_list() -> void:
+	if SaveManager.has_battle_save():
+		var saved_data: Dictionary = SaveManager.get_battle_data()
+		var continue_button := Button.new()
+		continue_button.name = "ContinueBattleButton"
+		continue_button.text = "CONTINUE: %s" % str(saved_data.get("stage_name", "SAVED BATTLE"))
+		continue_button.custom_minimum_size = Vector2(0, 58)
+		continue_button.pressed.connect(_resume_saved_battle)
+		main_container.add_child(continue_button)
+
 	var scroll := ScrollContainer.new()
 	scroll.name = "StageScroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -97,7 +103,6 @@ func _build_stage_list() -> void:
 			stage_button.pressed.connect(_on_stage_pressed.bind(stage))
 			stage_grid.add_child(stage_button)
 
-
 func _on_stage_pressed(stage: Dictionary) -> void:
 	selected_stage = stage
 
@@ -107,7 +112,6 @@ func _on_stage_pressed(stage: Dictionary) -> void:
 		scroll.queue_free()
 
 	_show_character_selection()
-
 
 func _show_character_selection() -> void:
 	var selection := VBoxContainer.new()
@@ -127,6 +131,14 @@ func _show_character_selection() -> void:
 	stage_label.text = "STAGE: " + str(selected_stage.get("name", "UNKNOWN"))
 	stage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	selection.add_child(stage_label)
+
+	var saved_data: Dictionary = SaveManager.get_battle_data()
+	if not saved_data.is_empty() and int(saved_data.get("stage_index", -1)) == int(selected_stage.get("stage_index", -2)):
+		var restart_note := Label.new()
+		restart_note.text = "A saved battle exists for this stage. Choosing a character will restart it from the beginning."
+		restart_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		restart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		selection.add_child(restart_note)
 
 	var character_row := HBoxContainer.new()
 	character_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -164,7 +176,6 @@ func _show_character_selection() -> void:
 	back_button.pressed.connect(_back_to_stages)
 	selection.add_child(back_button)
 
-
 func _back_to_stages() -> void:
 	var selection := main_container.get_node_or_null("CharacterSelection")
 
@@ -173,21 +184,58 @@ func _back_to_stages() -> void:
 
 	_build_stage_list()
 
-
 func _start_battle(character_name: String) -> void:
+	# Start the stage over.
+	SaveManager.clear_battle_progress()
+	SaveManager.load_on_next_battle = false
+
 	var battle := BATTLE_SCENE.instantiate()
 
 	if battle == null:
 		push_error("Could not create battle scene.")
 		return
 
+	get_tree().root.add_child(battle)
+
+	if not battle.has_method("setup_stage"):
+		push_error("Battle scene is missing setup_stage(). Check the script attached to battle_scene.tscn.")
+		battle.queue_free()
+		return
+
+	if not battle.has_method("setup_character"):
+		push_error("Battle scene is missing setup_character().")
+		battle.queue_free()
+		return
+
 	battle.setup_stage(selected_stage)
 	battle.setup_character(character_name)
 
-	get_tree().root.add_child(battle)
 	get_tree().current_scene = battle
 	queue_free()
 
+func _resume_saved_battle() -> void:
+	var saved_data: Dictionary = SaveManager.get_battle_data()
+	if saved_data.is_empty():
+		return
+
+	var saved_stage_index := int(saved_data.get("stage_index", -1))
+	var saved_stage: Dictionary = StageData.get_stage(saved_stage_index)
+	if saved_stage.is_empty():
+		push_error("The saved stage could not be found.")
+		return
+
+	var character_name := str(saved_data.get("selected_character", "John"))
+	var battle := BATTLE_SCENE.instantiate()
+	if battle == null:
+		push_error("Could not create battle scene.")
+		return
+
+	get_tree().root.add_child(battle)
+	battle.setup_stage(saved_stage)
+	battle.setup_character(character_name)
+	battle.restore_saved_battle(saved_data)
+	get_tree().current_scene = battle
+	queue_free()
 
 func _on_home_pressed() -> void:
 	var error := get_tree().change_scene_to_file(HOME_BASE_PATH)
