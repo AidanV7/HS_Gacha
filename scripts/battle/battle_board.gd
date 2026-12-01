@@ -64,7 +64,7 @@ const ATTACK_EFFECTS := {
 }
 
 const DEFAULT_SPRITE_SCALE := Vector2(1.0, 1.0)
-const LABEL_Y_OFFSET := -68.0
+const LABEL_Y_OFFSET := -126.0
 
 var battle: Node2D
 
@@ -211,7 +211,7 @@ func show_damage_number(tile: Vector2i, amount: int, is_critical: bool = false, 
 	if is_critical:
 		popup.text = "CRITICAL! -" + str(amount)
 
-	popup.position = tile_center(tile) + Vector2(-55, -88)
+	popup.position = tile_center(tile) + Vector2(-55, LABEL_Y_OFFSET - 22.0)
 	popup.size = Vector2(110, 30)
 	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	popup.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -355,7 +355,7 @@ func show_life_steal_effect(from_tile: Vector2i, to_tile: Vector2i, heal_amount:
 func show_heal_number(tile: Vector2i, amount: int) -> void:
 	var popup := Label.new()
 	popup.text = "+%d HP" % amount
-	popup.position = tile_center(tile) + Vector2(-55, -92)
+	popup.position = tile_center(tile) + Vector2(-55, LABEL_Y_OFFSET - 26.0)
 	popup.size = Vector2(110, 30)
 	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	popup.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -376,7 +376,7 @@ func show_heal_number(tile: Vector2i, amount: int) -> void:
 func show_dodge_text(tile: Vector2i) -> void:
 	var popup := Label.new()
 	popup.text = "DODGE!"
-	popup.position = tile_center(tile) + Vector2(-55, -88)
+	popup.position = tile_center(tile) + Vector2(-55, LABEL_Y_OFFSET - 22.0)
 	popup.size = Vector2(110, 28)
 	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	popup.z_index = 100
@@ -894,10 +894,12 @@ func draw_character_at(
 		draw_circle(center + Vector2(-4, -21), 2.5, Color.WHITE)
 		draw_circle(center + Vector2(4, -21), 2.5, Color.WHITE)
 
+	var top_y := -68.0 if draw_placeholder else LABEL_Y_OFFSET
+
 	# Character name above the health bar.
 	draw_string(
 		ThemeDB.fallback_font,
-		center + Vector2(-45, LABEL_Y_OFFSET),
+		center + Vector2(-45, top_y),
 		label_text,
 		HORIZONTAL_ALIGNMENT_CENTER,
 		90,
@@ -908,7 +910,7 @@ func draw_character_at(
 	# Health bar background.
 	var bar_width := 46.0
 	var bar_height := 6.0
-	var bar_position := center + Vector2(-bar_width * 0.5, -48.0)
+	var bar_position := center + Vector2(-bar_width * 0.5, top_y + 14.0)
 
 	draw_rect(
 		Rect2(bar_position, Vector2(bar_width, bar_height)),
@@ -939,7 +941,7 @@ func draw_character_at(
 	# Small HP value above the bar.
 	draw_string(
 		ThemeDB.fallback_font,
-		center + Vector2(-35, -51),
+		center + Vector2(-35, top_y + 11.0),
 		"%d/%d" % [current_hp, maximum_hp],
 		HORIZONTAL_ALIGNMENT_CENTER,
 		70,
