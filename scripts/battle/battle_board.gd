@@ -57,7 +57,7 @@ const ATTACK_EFFECTS := {
 		"impact_vfx": "rose_explosion",
 		"fallback_attacker_anim": "explosion", # Also checks inside rose.tres if no separate file exists
 		"impact_offset": Vector2(0.0, 0.0),
-		"scale": Vector2(0.5, 0.5),
+		"scale": Vector2(1.0, 1.0),
 	},
 	"archer-kind": BASILISK_PROJECTILE_CONFIG,
 	"basilisk": BASILISK_PROJECTILE_CONFIG,
@@ -828,6 +828,28 @@ func _spawn_vfx_sprite(frames: SpriteFrames, world_pos: Vector2, vfx_scale: Vect
 	return fx
 
 
+func spawn_oneshot_frames(
+	frames: SpriteFrames,
+	world_pos: Vector2,
+	vfx_scale: Vector2 = Vector2.ONE,
+	flip_h: bool = false,
+	anim_name: String = "play"
+) -> void:
+	if not is_instance_valid(vfx_container) or frames == null:
+		return
+
+	var chosen_anim := _pick_vfx_animation(frames, anim_name)
+	if chosen_anim == "":
+		push_warning("VFX SpriteFrames has 0 frames (save via Inspector).")
+		return
+
+	frames.set_animation_loop(chosen_anim, false)
+	var fx := _spawn_vfx_sprite(frames, world_pos, vfx_scale)
+	fx.flip_h = flip_h
+	fx.animation_finished.connect(fx.queue_free, CONNECT_ONE_SHOT)
+	fx.play(chosen_anim)
+
+
 func play_oneshot_frames(
 	frames: SpriteFrames,
 	world_pos: Vector2,
@@ -901,13 +923,13 @@ func play_projectile_vfx(
 	if not is_instance_valid(proj):
 		return
 
+	# Fire impact animation non-blocking so hurt plays immediately on contact
 	if frames.has_animation("impact") and frames.get_frame_count("impact") > 0:
 		proj.rotation = 0.0
 		frames.set_animation_loop("impact", false)
+		proj.animation_finished.connect(proj.queue_free, CONNECT_ONE_SHOT)
 		proj.play("impact")
-		await proj.animation_finished
-
-	if is_instance_valid(proj):
+	else:
 		proj.queue_free()
 
 
@@ -937,7 +959,8 @@ func play_attack_sequence(
 			var impact_frames := _get_vfx_frames(impact_vfx)
 
 			if impact_frames != null:
-				await play_oneshot_frames(impact_frames, defender_center + i_offset, vfx_scale)
+				spawn_oneshot_frames(impact_frames, defender_center + i_offset, vfx_scale)
+				await get_tree().create_timer(0.1).timeout # Adjust to match your explosion's blast frame
 			else:
 				var fallback_anim := str(cfg.get("fallback_attacker_anim", ""))
 				var attacker_sprite := _get_unit_sprite(attacker)
@@ -948,7 +971,7 @@ func play_attack_sequence(
 					and attacker_sprite.sprite_frames.has_animation(fallback_anim)
 					and attacker_sprite.sprite_frames.get_frame_count(fallback_anim) > 0
 				):
-					await play_oneshot_frames(
+					spawn_oneshot_frames(
 						attacker_sprite.sprite_frames,
 						defender_center + i_offset,
 						vfx_scale,
@@ -978,7 +1001,9 @@ func play_attack_sequence(
 
 			var extra_impact := str(cfg.get("impact_vfx", ""))
 			if extra_impact != "":
-				await play_oneshot_vfx(extra_impact, defender_center, vfx_scale)
+				var extra_frames := _get_vfx_frames(extra_impact)
+				if extra_frames != null:
+					spawn_oneshot_frames(extra_frames, defender_center, vfx_scale)
 
 		_:
 			await play_unit_animation(attacker, "attack")
