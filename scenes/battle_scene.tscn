@@ -1,9 +1,11 @@
 [gd_scene format=3 uid="uid://c03k27nowlda4"]
 
-[ext_resource type="Script" uid="uid://ov30ecwsqbej" path="res://scripts/enemies/battle_scene.gd" id="1_idkgt"]
+[ext_resource type="Script" uid="uid://ov30ecwsqbej" path="res://scripts/battle/battle_scene.gd" id="1_idkgt"]
+[ext_resource type="PackedScene" uid="uid://cyq47wb2c8ggd" path="res://scenes/pause_menu.tscn" id="2_kinr6"]
 
 [node name="battle_scene" type="Node2D" unique_id=593920052]
 script = ExtResource("1_idkgt")
+pause_menu_scene = ExtResource("2_kinr6")
 
 [node name="World" type="Node2D" parent="." unique_id=659191499]
 

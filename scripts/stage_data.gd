@@ -5,9 +5,11 @@ const TOTAL_STAGES := 20
 
 var unlocked_stage: int = 0
 var stages: Array[Dictionary] = []
+var map_rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	map_rng.randomize()
 	_build_stages()
 	load_progress()
 
@@ -86,7 +88,7 @@ func _build_stages() -> void:
 			"enemy_count": 2 + level_index + stage_in_level,
 			"obstacle_density": 0.04 + float(level_index) * 0.025,
 			"is_boss": boss,
-			"map_seed": 1000 + i * 137
+			"map_seed": map_rng.randi()
 		})
 
 
@@ -95,6 +97,27 @@ func get_stage(stage_index: int) -> Dictionary:
 		return {}
 
 	return stages[stage_index]
+
+
+# Get the saved random seed for a stage.
+func get_stage_seed(stage_index: int) -> int:
+	if stage_index < 0 or stage_index >= stages.size():
+		return 0
+
+	return int(stages[stage_index].get("map_seed", 0))
+
+
+# Give a stage a new board seed after the player dies.
+func regenerate_stage_map(stage_index: int) -> int:
+	if stage_index < 0 or stage_index >= stages.size():
+		return 0
+
+	var new_seed := map_rng.randi()
+	stages[stage_index]["map_seed"] = new_seed
+	save_progress()
+
+	print("Generated a new map seed for stage %d: %d" % [stage_index, new_seed])
+	return new_seed
 
 
 func is_stage_unlocked(stage_index: int) -> bool:
@@ -112,6 +135,10 @@ func unlock_next_stage(completed_stage_index: int) -> void:
 func save_progress() -> void:
 	var config := ConfigFile.new()
 	config.set_value("progress", "unlocked_stage", unlocked_stage)
+
+	# Save each stage's map seed so its board stays the same.
+	for i in range(stages.size()):
+		config.set_value("stage_seeds", str(i), int(stages[i].get("map_seed", 0)))
 
 	var error := config.save(SAVE_PATH)
 	if error != OK:
@@ -132,6 +159,15 @@ func load_progress() -> void:
 		0,
 		TOTAL_STAGES - 1
 	)
+
+	# Load saved map seeds. Older save files get new random seeds once.
+	for i in range(stages.size()):
+		var saved_seed: int = int(config.get_value("stage_seeds", str(i), 0))
+		if saved_seed != 0:
+			stages[i]["map_seed"] = saved_seed
+
+	# Write any newly created seeds to the save file.
+	save_progress()
 
 
 func reset_progress() -> void:

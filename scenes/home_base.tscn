@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://cvadtje8sqe5o"]
 
-[ext_resource type="Texture2D" uid="uid://ctnvjsfooq31s" path="res://Assests/backgrounds/empty_room.png" id="1_fm3wt"]
+[ext_resource type="Texture2D" uid="uid://ctnvjsfooq31s" path="res://Assets 2/backgrounds/empty_room.png" id="1_fm3wt"]
 [ext_resource type="Script" uid="uid://cjjrv20b8yni8" path="res://scripts/home_base.gd" id="1_oik7h"]
-[ext_resource type="Texture2D" uid="uid://cfq2ckfsqm4xh" path="res://Assests/backgrounds/Broken Window.png" id="3_jwt77"]
-[ext_resource type="Texture2D" uid="uid://bqbeb13uqhv0s" path="res://Assests/furniture/Bed (Starter).png" id="4_djn56"]
+[ext_resource type="Texture2D" uid="uid://cfq2ckfsqm4xh" path="res://Assets 2/backgrounds/Broken Window.png" id="3_jwt77"]
+[ext_resource type="Texture2D" uid="uid://bqbeb13uqhv0s" path="res://Assets 2/furniture/Bed (Starter).png" id="4_djn56"]
 [ext_resource type="Script" uid="uid://ceh0rdr4oqart" path="res://db/godot/DBClient.gd" id="5_4cqlv"]
 
 [sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_sw1wk"]
