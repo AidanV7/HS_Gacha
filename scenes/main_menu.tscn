@@ -1,31 +1,117 @@
 [gd_scene format=3 uid="uid://36yjero44kyc"]
 
-[ext_resource type="Script" uid="uid://cl8vixet0cb5c" path="res://scripts/main_menu.gd" id="1_l6cm7"]
+[ext_resource type="Script" uid="uid://cl8vixet0cb5c" path="res://scripts/ui/main_menu.gd" id="1_l6cm7"]
+[ext_resource type="Texture2D" uid="uid://wuxhoeqbxvc3" path="res://Assets 2/UI Assets/red_button_rectangle_depth_gloss.png" id="2_ekxnf"]
 
 [node name="MainMenu" type="Control" unique_id=1228767503]
 layout_mode = 3
-anchors_preset = 0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1_l6cm7")
 
-[node name="TextureRect" type="TextureRect" parent="." unique_id=1979010140]
+[node name="Background" type="TextureRect" parent="." unique_id=248256887]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=574077250]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.5, 0.6)
+
+[node name="MenuPosition" type="Control" parent="CenterContainer" unique_id=1817476488]
+layout_mode = 2
+
+[node name="MenuPanel" type="PanelContainer" parent="CenterContainer/MenuPosition" unique_id=1776517547]
 layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+offset_left = -300.0
+offset_top = -418.0
+offset_right = 300.0
+offset_bottom = 418.0
 
-[node name="VBoxContainer" type="VBoxContainer" parent="TextureRect" unique_id=1386566833]
-visible = false
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
-
-[node name="Button" type="Button" parent="TextureRect/VBoxContainer" unique_id=800090374]
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/MenuPosition/MenuPanel" unique_id=1688973100]
 layout_mode = 2
+theme_override_constants/separation = 50
+alignment = 1
 
-[node name="Button2" type="Button" parent="TextureRect/VBoxContainer" unique_id=361005797]
+[node name="NewGameButton" type="TextureButton" parent="CenterContainer/MenuPosition/MenuPanel/VBoxContainer" unique_id=2061862313]
 layout_mode = 2
+texture_normal = ExtResource("2_ekxnf")
+stretch_mode = 0
 
-[node name="Button3" type="Button" parent="TextureRect/VBoxContainer" unique_id=2142415666]
-layout_mode = 2
+[node name="Label" type="Label" parent="CenterContainer/MenuPosition/MenuPanel/VBoxContainer/NewGameButton" unique_id=116306420]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 97
+text = "NEW GAME"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Button4" type="Button" parent="TextureRect/VBoxContainer" unique_id=1230893140]
+[node name="LoadGameButton" type="TextureButton" parent="CenterContainer/MenuPosition/MenuPanel/VBoxContainer" unique_id=457311609]
 layout_mode = 2
+texture_normal = ExtResource("2_ekxnf")
+stretch_mode = 0
+
+[node name="Label" type="Label" parent="CenterContainer/MenuPosition/MenuPanel/VBoxContainer/LoadGameButton" unique_id=1330622249]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 97
+text = "LOAD GAME"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SettingsButton" type="TextureButton" parent="CenterContainer/MenuPosition/MenuPanel/VBoxContainer" unique_id=1822474523]
+layout_mode = 2
+texture_normal = ExtResource("2_ekxnf")
+stretch_mode = 0
+
+[node name="Label" type="Label" parent="CenterContainer/MenuPosition/MenuPanel/VBoxContainer/SettingsButton" unique_id=612112798]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 97
+text = "SETTINGS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="QuitButton" type="TextureButton" parent="CenterContainer/MenuPosition/MenuPanel/VBoxContainer" unique_id=1843867189]
+layout_mode = 2
+texture_normal = ExtResource("2_ekxnf")
+stretch_mode = 0
+
+[node name="Label" type="Label" parent="CenterContainer/MenuPosition/MenuPanel/VBoxContainer/QuitButton" unique_id=766917601]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -7.9999795
+offset_bottom = -2.999977
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 97
+text = "QUIT"
+horizontal_alignment = 1
+vertical_alignment = 1

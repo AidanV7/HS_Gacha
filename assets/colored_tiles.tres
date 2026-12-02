@@ -1,0 +1,17 @@
+[gd_resource type="TileSet" format=3 uid="uid://dyrsnc1fmkywm"]
+
+[ext_resource type="Texture2D" uid="uid://bm58swjn8w2a2" path="res://assets/colored_tiles.png" id="1_ue2i1"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_4d7sh"]
+texture = ExtResource("1_ue2i1")
+texture_region_size = Vector2i(64, 32)
+0:0/0 = 0
+1:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+
+[resource]
+tile_shape = 1
+tile_layout = 4
+tile_size = Vector2i(64, 32)
+sources/1 = SubResource("TileSetAtlasSource_4d7sh")

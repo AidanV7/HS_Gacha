@@ -1,0 +1,250 @@
+[gd_scene format=4 uid="uid://cj0skho671w8s"]
+
+[ext_resource type="Script" uid="uid://bojg8fu6bpya5" path="res://scripts/home_base2.gd" id="1_q6r6c"]
+[ext_resource type="Texture2D" uid="uid://kgkfe1nf8iyt" path="res://assets/3d-isometric-tiles.png" id="1_wtcfe"]
+[ext_resource type="Texture2D" uid="uid://dxtbs3kl2rra8" path="res://assets/walls.png" id="2_0e48y"]
+[ext_resource type="Script" uid="uid://b8ypsjepetlpe" path="res://scripts/control.gd" id="4_d21ai"]
+[ext_resource type="Texture2D" uid="uid://dwvu1ed03r2rv" path="res://assets/place.png" id="4_kdubu"]
+[ext_resource type="TileSet" uid="uid://dyrsnc1fmkywm" path="res://assets/colored_tiles.tres" id="4_rj586"]
+[ext_resource type="Script" uid="uid://ba4xmatgi5q6w" path="res://scripts/status.gd" id="5_d21ai"]
+[ext_resource type="Script" uid="uid://cmaq22301h6v4" path="res://scripts/inventory.gd" id="6_d21ai"]
+[ext_resource type="Texture2D" uid="uid://cn7pkxs81etm8" path="res://assets/revise.png" id="8_4d7sh"]
+[ext_resource type="Script" uid="uid://dc15yjtt3xska" path="res://scripts/confirmation_menu.gd" id="10_ir8iy"]
+[ext_resource type="Script" uid="uid://hmwp86oj5cyp" path="res://scripts/walls.gd" id="11_hqns4"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0e48y"]
+texture = ExtResource("1_wtcfe")
+texture_region_size = Vector2i(64, 48)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, -8)
+0:0/0/y_sort_origin = -1
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, -8)
+1:0/0/y_sort_origin = -1
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, -8)
+1:1/0/y_sort_origin = -1
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, -8)
+0:1/0/y_sort_origin = -1
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_epypp"]
+texture = ExtResource("2_0e48y")
+texture_region_size = Vector2i(32, 32)
+1:0/size_in_atlas = Vector2i(1, 4)
+1:0/0 = 0
+2:0/size_in_atlas = Vector2i(1, 4)
+2:0/0 = 0
+3:0/size_in_atlas = Vector2i(1, 4)
+3:0/0 = 0
+4:0/size_in_atlas = Vector2i(1, 4)
+4:0/0 = 0
+5:0/size_in_atlas = Vector2i(1, 4)
+5:0/0 = 0
+0:0/size_in_atlas = Vector2i(1, 4)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(-16, 64)
+
+[sub_resource type="TileSet" id="TileSet_0s3gk"]
+tile_shape = 1
+tile_layout = 4
+tile_size = Vector2i(64, 32)
+sources/0 = SubResource("TileSetAtlasSource_0e48y")
+sources/1 = SubResource("TileSetAtlasSource_epypp")
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_wpvds"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0hol4"]
+texture = ExtResource("2_0e48y")
+0:0/size_in_atlas = Vector2i(2, 8)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(16, 48)
+2:0/size_in_atlas = Vector2i(2, 8)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(-16, 48)
+4:0/size_in_atlas = Vector2i(2, 8)
+4:0/0 = 0
+4:0/0/texture_origin = Vector2i(16, 48)
+6:0/size_in_atlas = Vector2i(2, 8)
+6:0/0 = 0
+6:0/0/texture_origin = Vector2i(-16, 48)
+8:0/size_in_atlas = Vector2i(2, 8)
+8:0/0 = 0
+8:0/0/texture_origin = Vector2i(16, 48)
+10:0/size_in_atlas = Vector2i(2, 8)
+10:0/0 = 0
+10:0/0/texture_origin = Vector2i(-16, 48)
+12:0/size_in_atlas = Vector2i(2, 8)
+12:0/0 = 0
+12:0/0/texture_origin = Vector2i(16, 48)
+14:0/size_in_atlas = Vector2i(2, 8)
+14:0/0 = 0
+14:0/0/texture_origin = Vector2i(-16, 48)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_q6r6c"]
+texture = ExtResource("2_0e48y")
+margins = Vector2i(32, 0)
+texture_region_size = Vector2i(64, 32)
+1:0/size_in_atlas = Vector2i(1, 4)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, 32)
+0:0/size_in_atlas = Vector2i(1, 4)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, 32)
+2:0/size_in_atlas = Vector2i(1, 4)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, 32)
+
+[sub_resource type="TileSet" id="TileSet_wpvds"]
+tile_shape = 1
+tile_layout = 4
+tile_size = Vector2i(64, 32)
+sources/0 = SubResource("TileSetAtlasSource_0hol4")
+sources/1 = SubResource("TileSetAtlasSource_q6r6c")
+
+[node name="HomeBase" type="Node2D" unique_id=821187956]
+y_sort_enabled = true
+script = ExtResource("1_q6r6c")
+
+[node name="Floor" type="TileMapLayer" parent="." unique_id=430718352]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD9/wIAAAABAAEAAAD9//z/AAAAAAEAAAADAAIAAAAAAAEAAAD+/wIAAAABAAAAAAD//wIAAAABAAAAAAAAAAIAAAABAAAAAAABAAIAAAABAAAAAAACAAIAAAABAAAAAAD9/wEAAAABAAAAAAD9/wAAAAABAAAAAAD9////AAABAAAAAAD9//7/AAABAAAAAAD9//3/AAABAAAAAAD+//3/AAABAAAAAAD+//z/AAABAAAAAAD///z/AAABAAAAAAAAAPz/AAABAAAAAAABAPz/AAABAAAAAAACAPz/AAABAAAAAAADAPz/AAABAAAAAAADAP3/AAABAAAAAAADAP7/AAABAAAAAAADAP//AAABAAAAAAACAP//AAABAAAAAAACAAAAAAABAAAAAAACAAEAAAABAAAAAAADAAEAAAABAAAAAAADAAAAAAABAAAAAAABAAEAAAABAAAAAAAAAAEAAAABAAAAAAD//wEAAAABAAAAAAD+/wEAAAABAAAAAAD+/wAAAAABAAAAAAD//wAAAAABAAAAAAAAAAAAAAABAAAAAAABAAAAAAABAAAAAAABAP//AAABAAAAAAAAAP//AAABAAAAAAD/////AAABAAAAAAD+////AAABAAAAAAD+//7/AAABAAAAAAD///7/AAABAAAAAAAAAP7/AAABAAAAAAABAP7/AAABAAAAAAACAP7/AAABAAAAAAACAP3/AAABAAAAAAABAP3/AAABAAAAAAAAAP3/AAABAAAAAAD///3/AAABAAAAAAAEAAIAAAAAAAAAAAA=")
+tile_set = SubResource("TileSet_0s3gk")
+
+[node name="OccupiedTiles" type="TileMapLayer" parent="Floor" unique_id=1379176468]
+z_index = 1
+tile_set = ExtResource("4_rj586")
+
+[node name="PreviewTiles" type="TileMapLayer" parent="Floor" unique_id=1594771105]
+z_index = 1
+tile_set = ExtResource("4_rj586")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=975039166]
+position = Vector2(-13, -8)
+
+[node name="Control" type="Control" parent="." unique_id=1818731111]
+z_index = 4
+layout_mode = 3
+anchors_preset = 0
+offset_left = -578.0
+offset_top = -329.0
+offset_right = 572.0
+offset_bottom = 313.0
+mouse_filter = 2
+script = ExtResource("4_d21ai")
+
+[node name="Label" type="Label" parent="Control" unique_id=1993464659]
+layout_mode = 0
+offset_right = 308.0
+offset_bottom = 67.0
+
+[node name="Status" type="Label" parent="Control" unique_id=874119152]
+layout_mode = 0
+offset_left = -8.0
+offset_top = 64.0
+offset_right = 32.0
+offset_bottom = 87.0
+script = ExtResource("5_d21ai")
+
+[node name="PlaceButton" type="Button" parent="Control" unique_id=1321983143]
+material = SubResource("CanvasItemMaterial_wpvds")
+layout_mode = 0
+offset_left = 824.0
+offset_top = -6.0
+offset_right = 912.0
+offset_bottom = 85.0
+icon = ExtResource("4_kdubu")
+
+[node name="ReviseButton" type="Button" parent="Control" unique_id=783934225]
+material = SubResource("CanvasItemMaterial_wpvds")
+layout_mode = 0
+offset_left = 727.0
+offset_top = -5.0
+offset_right = 815.0
+offset_bottom = 83.0
+icon = ExtResource("8_4d7sh")
+
+[node name="Inventory" type="PanelContainer" parent="Control" unique_id=526656391]
+visible = false
+layout_mode = 0
+offset_left = 518.0
+offset_top = 221.0
+offset_right = 949.0
+offset_bottom = 421.0
+script = ExtResource("6_d21ai")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control/Inventory" unique_id=710908925]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Control/Inventory/VBoxContainer" unique_id=1670060897]
+layout_mode = 2
+text = "Inventory"
+horizontal_alignment = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="Control/Inventory/VBoxContainer" unique_id=1643177402]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 0
+
+[node name="ContainerList" type="FlowContainer" parent="Control/Inventory/VBoxContainer/MarginContainer" unique_id=2001374347]
+layout_mode = 2
+
+[node name="ReviseConfirmation" type="PanelContainer" parent="Control" unique_id=181290841]
+visible = false
+z_index = 5
+layout_mode = 0
+offset_right = 139.0
+offset_bottom = 85.0
+script = ExtResource("10_ir8iy")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control/ReviseConfirmation" unique_id=775033633]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Control/ReviseConfirmation/VBoxContainer" unique_id=1368310502]
+layout_mode = 2
+text = "Confirm Revision?"
+horizontal_alignment = 1
+
+[node name="RichTextLabel" type="RichTextLabel" parent="Control/ReviseConfirmation/VBoxContainer" unique_id=1162925379]
+layout_mode = 2
+text = "Grist cost:
+"
+fit_content = true
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Control/ReviseConfirmation/VBoxContainer" unique_id=825154007]
+layout_mode = 2
+alignment = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="Control/ReviseConfirmation/VBoxContainer/HBoxContainer" unique_id=1579623636]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+
+[node name="AcceptButton" type="Button" parent="Control/ReviseConfirmation/VBoxContainer/HBoxContainer/MarginContainer" unique_id=1271512842]
+layout_mode = 2
+text = "Yes"
+
+[node name="MarginContainer2" type="MarginContainer" parent="Control/ReviseConfirmation/VBoxContainer/HBoxContainer" unique_id=78597734]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+
+[node name="DeclineButton" type="Button" parent="Control/ReviseConfirmation/VBoxContainer/HBoxContainer/MarginContainer2" unique_id=1149657224]
+layout_mode = 2
+text = "No"
+
+[node name="Walls" type="Node2D" parent="." unique_id=1851973087]
+script = ExtResource("11_hqns4")
+
+[node name="WallsRight" type="TileMapLayer" parent="Walls" unique_id=764348580]
+tile_set = SubResource("TileSet_wpvds")
+
+[node name="WallsLeft" type="TileMapLayer" parent="Walls" unique_id=1832770181]
+tile_set = SubResource("TileSet_wpvds")
+
+[connection signal="pressed" from="Control/PlaceButton" to="Control" method="_on_place_button_pressed"]
+[connection signal="pressed" from="Control/ReviseButton" to="." method="_on_revise_button_pressed"]
+[connection signal="inventory_item_clicked" from="Control/Inventory" to="." method="_on_inventory_item_clicked"]
+[connection signal="inventory_item_clicked" from="Control/Inventory" to="Control" method="_on_inventory_item_clicked"]
+[connection signal="button_down" from="Control/ReviseConfirmation/VBoxContainer/HBoxContainer/MarginContainer/AcceptButton" to="Control/ReviseConfirmation" method="_on_accept_button_pressed"]
+[connection signal="button_up" from="Control/ReviseConfirmation/VBoxContainer/HBoxContainer/MarginContainer/AcceptButton" to="Control/ReviseConfirmation" method="_on_accept_button_button_up"]
+[connection signal="button_down" from="Control/ReviseConfirmation/VBoxContainer/HBoxContainer/MarginContainer2/DeclineButton" to="Control/ReviseConfirmation" method="_on_decline_button_pressed"]
+[connection signal="button_up" from="Control/ReviseConfirmation/VBoxContainer/HBoxContainer/MarginContainer2/DeclineButton" to="Control/ReviseConfirmation" method="_on_decline_button_button_up"]

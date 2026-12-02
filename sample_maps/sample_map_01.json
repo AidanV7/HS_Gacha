@@ -450,8 +450,8 @@
   "bush_1_grounded": {
    "role": "prop",
    "sizeCells": [
-    1,
-    1
+	1,
+	1
    ]
   },
   "dirt_1": {
@@ -520,8 +520,8 @@
   "flowers_red_1": {
    "role": "prop",
    "sizeCells": [
-    1,
-    1
+	1,
+	1
    ]
   },
   "grass_1": {
@@ -539,22 +539,22 @@
   "rock_1_grounded": {
    "role": "prop",
    "sizeCells": [
-    1,
-    1
+	1,
+	1
    ]
   },
   "stump_grounded": {
    "role": "prop",
    "sizeCells": [
-    1,
-    1
+	1,
+	1
    ]
   },
   "tree_1_grounded": {
    "role": "prop",
    "sizeCells": [
-    2,
-    2
+	2,
+	2
    ]
   }
  }

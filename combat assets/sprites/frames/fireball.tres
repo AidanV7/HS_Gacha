@@ -1,0 +1,51 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://c5a8no1ylkaui"]
+
+[ext_resource type="Texture2D" uid="uid://76c0lh2hu7gv" path="res://combat assets/sprites/sheets/Sprite-basalisk-Sheet.png" id="1_wpwsi"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pdku6"]
+atlas = ExtResource("1_wpwsi")
+region = Rect2(0, 1056, 208, 352)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3w7fn"]
+atlas = ExtResource("1_wpwsi")
+region = Rect2(208, 1056, 208, 352)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pwayj"]
+atlas = ExtResource("1_wpwsi")
+region = Rect2(416, 1056, 208, 352)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ovtbp"]
+atlas = ExtResource("1_wpwsi")
+region = Rect2(624, 1056, 208, 352)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_l4bfv"]
+atlas = ExtResource("1_wpwsi")
+region = Rect2(832, 1056, 208, 352)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pdku6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3w7fn")
+}],
+"loop": 0,
+"name": &"impact",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pwayj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ovtbp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_l4bfv")
+}],
+"loop": 1,
+"name": &"play",
+"speed": 10.0
+}]

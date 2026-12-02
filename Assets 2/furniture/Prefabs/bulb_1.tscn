@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://bu6sxbdm2gc0q"]
+
+[ext_resource type="PackedScene" path="res://Low Poly Bedroom Asset Pack/Kyle Fuji/Models/bulb_1.fbx" id="1_wnqln"]
+[ext_resource type="Material" path="res://Low Poly Bedroom Asset Pack/Kyle Fuji/Materials/M_bulb_1.tres" id="2_3wi68"]
+
+[node name="bulb_1" instance=ExtResource("1_wnqln")]
+
+[node name="Lamp1" parent="." index="0"]
+material_override = ExtResource("2_3wi68")

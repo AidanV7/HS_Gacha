@@ -1,4 +1,3 @@
-
 extends Control
 
 const STAGE_SELECT_PATH := "res://scenes/stage_select.tscn"
@@ -14,8 +13,6 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player_character.tscn")
 @export var gacha_position_ratio: Vector2 = Vector2(0.81, 0.80)
 @export var gacha_interaction_distance: float = 122.00
 
-const CYAN := Color("#36e0cb")
-const YELLOW := Color("#f7e733")
 const WHITE := Color("#f4efff")
 
 var floor_polygon := PackedVector2Array([
@@ -28,7 +25,7 @@ var floor_polygon := PackedVector2Array([
 var player: CharacterBody2D
 var room_world: Node2D
 var status_label: Label
-var menu_panel: PanelContainer
+var pause_menu: Control
 var window_area: Area2D
 var wardrobe_area: Area2D
 var gacha_area: Area2D
@@ -62,7 +59,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-    if player == null or menu_open:
+    if player == null or menu_open or get_tree().paused:
         return
 
     var direction := Vector2.ZERO
@@ -94,6 +91,7 @@ func _input(event: InputEvent) -> void:
 
     if event.keycode == KEY_ESCAPE:
         _set_pause_menu(not menu_open)
+        get_viewport().set_input_as_handled()
         return
 
     if event.keycode == KEY_E and not menu_open:
@@ -137,6 +135,47 @@ func _create_player() -> void:
     player.scale = Vector2(1.5, 1.5)
     player.add_to_group("player")
     room_world.add_child(player)
+
+
+func _create_pause_menu() -> void:
+	var instance: Node = PAUSE_MENU_SCENE.instantiate()
+	pause_menu = instance as Control
+
+	if pause_menu == null:
+		push_error("The root of pause_menu.tscn must be a Control node.")
+		instance.free()
+		return
+
+	pause_menu.name = "PauseMenu"
+	pause_menu.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# Add the menu above the room and player.
+	pause_menu.z_index = 100
+	pause_menu.hide()
+	add_child(pause_menu)
+
+	# Connect the buttons from the scene editor.
+	var resume_button := pause_menu.find_child("ResumeButton", true, false) as Button
+	var furniture_button := pause_menu.find_child("FurnitureButton", true, false) as Button
+	var settings_button := pause_menu.find_child("SettingsButton", true, false) as Button
+	var menu_button := pause_menu.find_child("MenuButton", true, false) as Button
+	var quit_button := pause_menu.find_child("QuitButton", true, false) as Button
+
+	if resume_button != null and not resume_button.pressed.is_connected(_close_pause_menu):
+		resume_button.pressed.connect(_close_pause_menu)
+
+	if furniture_button != null and not furniture_button.pressed.is_connected(_on_furniture_pressed):
+		furniture_button.pressed.connect(_on_furniture_pressed)
+
+	if settings_button != null and not settings_button.pressed.is_connected(_on_settings_pressed):
+		settings_button.pressed.connect(_on_settings_pressed)
+
+	if menu_button != null and not menu_button.pressed.is_connected(_on_main_menu_pressed):
+		menu_button.pressed.connect(_on_main_menu_pressed)
+
+	if quit_button != null and not quit_button.pressed.is_connected(_on_quit_pressed):
+		quit_button.pressed.connect(_on_quit_pressed)
 
 
 func _create_window_trigger() -> void:
@@ -245,6 +284,7 @@ func _is_inside_floor(point: Vector2) -> bool:
         ))
 
     return Geometry2D.is_point_in_polygon(point, points)
+
 
 
 func _position_player() -> void:
@@ -369,6 +409,7 @@ func _create_status_label() -> void:
     status_label.add_theme_color_override("font_color", WHITE)
     status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     status_label.process_mode = Node.PROCESS_MODE_ALWAYS
+    status_label.z_index = 50
     add_child(status_label)
 
 

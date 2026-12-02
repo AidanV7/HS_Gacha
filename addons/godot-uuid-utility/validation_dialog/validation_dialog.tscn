@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://3qjvudmr748o"]
+
+[ext_resource type="Script" uid="uid://uqioh5hqy6se" path="res://addons/godot-uuid-utility/validation_dialog/validation_dialog.gd" id="1_af2xf"]
+
+[node name="ValidationDialog" type="ConfirmationDialog" unique_id=662290134]
+oversampling_override = 1.0
+title = "UUID Validation"
+position = Vector2i(0, 36)
+size = Vector2i(416, 109)
+unresizable = true
+ok_button_text = "Validate"
+dialog_hide_on_ok = false
+cancel_button_text = "Close"
+script = ExtResource("1_af2xf")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=317474233]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 408.0
+offset_bottom = 62.0
+
+[node name="Input" type="LineEdit" parent="VBoxContainer" unique_id=1513988903]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+placeholder_text = "Insert UUID here"
+
+[node name="Result" type="Label" parent="VBoxContainer" unique_id=684732965]
+unique_name_in_owner = true
+layout_mode = 2
+
+[connection signal="confirmed" from="." to="." method="_on_confirmed"]
+[connection signal="text_changed" from="VBoxContainer/Input" to="." method="_on_input_text_changed"]

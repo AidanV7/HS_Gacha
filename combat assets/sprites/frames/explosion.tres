@@ -1,0 +1,74 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://c8nrxidgmc1ip"]
+
+[ext_resource type="Texture2D" uid="uid://e6j1mvhw2dom" path="res://combat assets/sprites/sheets/rose-sprite-Sheet.png" id="1_apr71"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_duhv7"]
+atlas = ExtResource("1_apr71")
+region = Rect2(0, 720, 256, 240)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t4c40"]
+atlas = ExtResource("1_apr71")
+region = Rect2(256, 720, 256, 240)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qt1cn"]
+atlas = ExtResource("1_apr71")
+region = Rect2(512, 720, 256, 240)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_l1to7"]
+atlas = ExtResource("1_apr71")
+region = Rect2(768, 720, 256, 240)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3p4ol"]
+atlas = ExtResource("1_apr71")
+region = Rect2(1024, 720, 256, 240)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8vhjr"]
+atlas = ExtResource("1_apr71")
+region = Rect2(1280, 720, 256, 240)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lq0rd"]
+atlas = ExtResource("1_apr71")
+region = Rect2(1536, 720, 256, 240)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xh5cl"]
+atlas = ExtResource("1_apr71")
+region = Rect2(1792, 720, 256, 240)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1x8ey"]
+atlas = ExtResource("1_apr71")
+region = Rect2(2048, 720, 256, 240)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_duhv7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t4c40")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qt1cn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_l1to7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3p4ol")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8vhjr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lq0rd")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xh5cl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1x8ey")
+}],
+"loop": 0,
+"name": &"play",
+"speed": 10.0
+}]
