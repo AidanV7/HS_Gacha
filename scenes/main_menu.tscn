@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://36yjero44kyc"]
 
-[ext_resource type="Script" uid="uid://cl8vixet0cb5c" path="res://scripts/main_menu.gd" id="1_l6cm7"]
+[ext_resource type="Script" uid="uid://cl8vixet0cb5c" path="res://scripts/ui/main_menu.gd" id="1_l6cm7"]
 [ext_resource type="Texture2D" uid="uid://wuxhoeqbxvc3" path="res://Assets 2/UI Assets/red_button_rectangle_depth_gloss.png" id="2_ekxnf"]
 
 [node name="MainMenu" type="Control" unique_id=1228767503]

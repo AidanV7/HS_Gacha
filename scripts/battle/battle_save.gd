@@ -1,16 +1,14 @@
 
 extends Node
 
-# Reference to the active battle scene
+# Current battle scene.
 var battle: Node
 
-
-# Connect this script to the battle scene
+# Set the battle scene.
 func setup(battle_scene: Node) -> void:
 	battle = battle_scene
 
-
-# Save the current battle
+# Save the battle.
 func save_current_battle() -> bool:
 	if not is_instance_valid(battle):
 		push_error("BattleSave is not connected to battle_scene.")
@@ -42,6 +40,9 @@ func save_current_battle() -> bool:
 		"player_attack_range": battle.get("player_attack_range"),
 		"player_moved": battle.get("player_moved"),
 		"player_attacked": battle.get("player_attacked"),
+		"special_used": battle.get("special_used"),
+		"is_player_turn": battle.get("is_player_turn"),
+		"active_enemy_index": battle.get("active_enemy_index"),
 		"battle_over": battle.get("battle_over"),
 		"obstacles": battle.get("obstacles"),
 		"enemies": _get_enemy_data()
@@ -55,8 +56,7 @@ func save_current_battle() -> bool:
 
 	return success
 
-
-# Get information about every enemy
+# Get enemy data.
 func _get_enemy_data() -> Array[Dictionary]:
 	var enemy_data: Array[Dictionary] = []
 	var battle_enemies = battle.get("enemies")
@@ -88,13 +88,11 @@ func _get_enemy_data() -> Array[Dictionary]:
 
 	return enemy_data
 
-
-# Load saved battle data
+# Load the battle save.
 func load_saved_battle() -> Dictionary:
 	return SaveManager.get_battle_data()
 
-
-# Restore saved battle information
+# Restore the battle.
 func restore_saved_battle(data: Dictionary) -> void:
 	if not is_instance_valid(battle):
 		push_error("BattleSave is not connected to battle_scene.")
@@ -107,17 +105,42 @@ func restore_saved_battle(data: Dictionary) -> void:
 		push_warning("No saved battle found.")
 		return
 
-	# Restore saved variables
+	# Restore the saved battle values.
 	for key in data:
 		if key == "enemies" or key == "obstacles":
 			continue
-
 		if battle.get(key) != null:
 			battle.set(key, data[key])
 
+	# Restore obstacles.
+	var saved_obstacles: Variant = data.get("obstacles", [])
+	if saved_obstacles is Array:
+		battle.set("obstacles", saved_obstacles.duplicate(true))
+
+	# Restore enemy positions and health.
+	var saved_enemies: Variant = data.get("enemies", [])
+	var live_enemies: Array = battle.get("enemies")
+	if saved_enemies is Array and live_enemies is Array:
+		for i in range(mini(saved_enemies.size(), live_enemies.size())):
+			var saved_enemy: Dictionary = saved_enemies[i]
+			var live_enemy: Dictionary = live_enemies[i]
+			var unit = live_enemy.get("unit")
+			if not is_instance_valid(unit):
+				continue
+			unit.set("health", int(saved_enemy.get("health", unit.get("health"))))
+			unit.set("max_health", int(saved_enemy.get("max_health", unit.get("max_health"))))
+			unit.set("attack_damage", int(saved_enemy.get("attack_damage", unit.get("attack_damage"))))
+			live_enemy["tile"] = saved_enemy.get("tile", live_enemy.get("tile"))
+			live_enemies[i] = live_enemy
+
+	battle.set("enemies", live_enemies)
+	if battle.has_method("update_interface"):
+		battle.update_interface()
+	if battle.has_method("queue_redraw"):
+		battle.queue_redraw()
+
 	print("Battle data restored.")
 
-
-# Delete saved battle data
+# Delete the battle save.
 func delete_saved_battle() -> void:
 	SaveManager.clear_battle_save()
