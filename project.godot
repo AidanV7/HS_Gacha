@@ -21,6 +21,7 @@ SaveManager="*uid://cy8ap8cncuw1h"
 StageData="*uid://co44wmyey7sx2"
 CharacterProgression="*uid://cfoxern5nnbpp"
 WeaponManager="*uid://d3ob5f4oydca5"
+CurrencyManager="*uid://5dxf0vi6ceac"
 
 [display]
 
