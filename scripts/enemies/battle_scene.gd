@@ -68,6 +68,13 @@ var obstacle_color := Color("#2c2734")
 
 var setup_complete := false
 
+# Animation + Grist
+var player_sprite: CombatSprite
+var grist_drops: Array[GristPickup] = []
+var grist_hud: GristHud
+var grist_rng := RandomNumberGenerator.new()
+var pickup_sound: AudioStreamPlayer
+
 
 func _ready() -> void:
 	_build_camera()
@@ -138,6 +145,7 @@ func setup_stage(selected_stage: Variant) -> void:
 	)
 	is_boss_stage = bool(selected_stage.get("is_boss", false))
 
+	_clear_grist()
 	stage_completed = false
 	player_health = player_max_health
 	player_tile = Vector2i(2, 2)
@@ -405,6 +413,15 @@ func _build_interface() -> void:
 	buttons.add_theme_constant_override("separation", 10)
 	bottom.add_child(buttons)
 
+	grist_hud = GristHud.new()
+	grist_hud.position = Vector2(16, 8)
+	root.add_child(grist_hud)
+
+	pickup_sound = AudioStreamPlayer.new()
+	pickup_sound.stream = _make_pickup_sound()
+	pickup_sound.volume_db = -8.0
+	add_child(pickup_sound)
+
 	move_button = _make_button("MOVE", buttons, _on_move_pressed)
 	attack_button = _make_button("ATTACK", buttons, _attack)
 	end_turn_button = _make_button("END TURN", buttons, _enemy_turn)
@@ -486,7 +503,7 @@ func _draw() -> void:
 			)
 
 	_draw_obstacles()
-	_draw_character(player_tile, Color("#62d6d0"), "YOU")
+	_draw_character(player_tile, Color("#62d6d0"), "YOU", player_sprite == null)
 
 	for enemy in enemies:
 		var unit := enemy["unit"] as EnemyBase
@@ -494,7 +511,8 @@ func _draw() -> void:
 			_draw_character(
 				enemy["tile"],
 				_get_enemy_color(unit),
-				unit.display_name
+				unit.display_name,
+				not enemy.has("sprite")
 			)
 
 
@@ -546,7 +564,12 @@ func _draw_obstacles() -> void:
 			draw_line(c + Vector2(-10, -25), c + Vector2(0, -32), grid_color, 2.0)
 
 
-func _draw_character(tile: Vector2i, character_color: Color, label_text: String) -> void:
+func _draw_character(
+	tile: Vector2i,
+	character_color: Color,
+	label_text: String,
+	draw_body: bool = true
+) -> void:
 	var c := _tile_center(tile)
 
 	draw_colored_polygon(
@@ -559,13 +582,17 @@ func _draw_character(tile: Vector2i, character_color: Color, label_text: String)
 		Color("#111019")
 	)
 
-	draw_circle(c + Vector2(0, -19), 13, character_color)
-	draw_circle(c + Vector2(-4, -21), 2.5, Color.WHITE)
-	draw_circle(c + Vector2(4, -21), 2.5, Color.WHITE)
+	var label_y := -40.0
+	if draw_body:
+		draw_circle(c + Vector2(0, -19), 13, character_color)
+		draw_circle(c + Vector2(-4, -21), 2.5, Color.WHITE)
+		draw_circle(c + Vector2(4, -21), 2.5, Color.WHITE)
+	else:
+		label_y = -78.0
 
 	draw_string(
 		ThemeDB.fallback_font,
-		c + Vector2(-45, -40),
+		c + Vector2(-45, label_y),
 		label_text,
 		HORIZONTAL_ALIGNMENT_CENTER,
 		90,
@@ -590,6 +617,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		and event.button_index == MOUSE_BUTTON_LEFT
 		and event.pressed
 	):
+		if _try_collect_grist(get_global_mouse_position()):
+			get_viewport().set_input_as_handled()
+			return
+
 		var screen_pos := get_viewport().get_mouse_position()
 		var screen_height := get_viewport_rect().size.y
 
@@ -705,6 +736,7 @@ func _try_move_player(destination: Vector2i) -> void:
 	move_mode = false
 	selected_tile = destination
 	message_label.text = "Moved. Attack or end your turn."
+	_move_sprite(player_sprite, destination, 0.35)
 
 	_update_interface()
 	save_current_battle()
@@ -749,6 +781,14 @@ func _attack() -> void:
 	unit.take_damage(player_attack)
 	player_attacked = true
 
+	if player_sprite != null:
+		player_sprite.play_action("attack")
+	var target_sprite := enemies[index].get("sprite") as CombatSprite
+	if target_sprite != null:
+		target_sprite.play_action("hit" if unit.is_alive() else "death")
+	if not unit.is_alive():
+		_drop_grist(unit, enemies[index]["tile"])
+
 	if not unit.is_alive():
 		message_label.text = "You defeated %s!" % unit.display_name
 	else:
@@ -779,13 +819,34 @@ func _enemy_turn() -> void:
 		var pos: Vector2i = enemies[i]["tile"]
 		var distance := _manhattan_distance(player_tile, pos)
 
+		var moved_visually := false
 		if distance > unit.attack_range:
 			pos = _move_enemy_toward_player(pos, unit.move_range, i)
+			moved_visually = pos != enemies[i]["tile"]
 			enemies[i]["tile"] = pos
 			distance = _manhattan_distance(player_tile, pos)
 
+		var enemy_sprite := enemies[i].get("sprite") as CombatSprite
+		if moved_visually:
+			_move_sprite(
+				enemy_sprite,
+				pos,
+				0.15 + 0.1 * float(unit.move_range),
+				"attack" if distance <= unit.attack_range else ""
+			)
+		elif distance <= unit.attack_range and enemy_sprite != null:
+			enemy_sprite.play_action("attack")
+
 		if distance <= unit.attack_range:
 			player_health = maxi(0, player_health - unit.attack_damage)
+			if player_sprite != null:
+				var delay := (0.15 + 0.1 * float(unit.move_range) if moved_visually else 0.0) + 0.25
+				var dead_now := player_health <= 0
+				get_tree().create_timer(delay).timeout.connect(
+					func():
+						if is_instance_valid(player_sprite):
+							player_sprite.play_action("death" if dead_now else "hit")
+				)
 			messages.append("%s attacked for %d damage." % [
 				unit.display_name,
 				unit.attack_damage
@@ -910,6 +971,8 @@ func _update_interface() -> void:
 	if not is_instance_valid(title_label):
 		return
 
+	_ensure_sprites()
+
 	title_label.text = "LEVEL: %s  |  %s" % [level_name, stage_name]
 	title_label.add_theme_color_override("font_color", Color("#f0e5f0"))
 
@@ -992,7 +1055,8 @@ func save_current_battle() -> void:
 		"battle_over": battle_over,
 		"stage_completed": stage_completed,
 		"enemies": enemy_saves,
-		"obstacles": obstacle_saves
+		"obstacles": obstacle_saves,
+		"grist_drops": _grist_save_data()
 	}
 
 	SaveManager.save_battle(data)
@@ -1073,6 +1137,14 @@ func restore_saved_battle(data: Dictionary) -> void:
 
 		enemies.append({"unit": unit, "tile": tile})
 
+	_clear_grist()
+	for drop in data.get("grist_drops", []):
+		_spawn_pickup(
+			str(drop.get("type", "build")),
+			Vector2(float(drop.get("x", 0)), float(drop.get("y", 0))),
+			false
+		)
+
 	setup_complete = true
 	_update_interface()
 	_fit_camera()
@@ -1082,3 +1154,131 @@ func restore_saved_battle(data: Dictionary) -> void:
 func _return_to_stages() -> void:
 	save_current_battle()
 	get_tree().change_scene_to_file("res://scenes/stage_select.tscn")
+
+
+# ------------------------------------------------------------
+# ANIMATION SPRITES (spritesheets from assets/enemies/)
+# ------------------------------------------------------------
+
+func _ensure_sprites() -> void:
+	# Player
+	if player_sprite == null:
+		var pdata := SpriteLoader.load_frames("player")
+		if not pdata.is_empty():
+			player_sprite = CombatSprite.new()
+			add_child(player_sprite)
+			player_sprite.setup(pdata)
+			player_sprite.position = _tile_center(player_tile)
+			player_sprite.z_index = player_tile.x + player_tile.y + 1
+
+	# Enemies: create missing sprites, free orphaned ones.
+	var live_sprites: Array = []
+	for enemy in enemies:
+		var unit := enemy["unit"] as EnemyBase
+		if unit == null:
+			continue
+		if enemy.has("sprite"):
+			live_sprites.append(enemy["sprite"])
+			continue
+		if not unit.is_alive():
+			continue
+		var data := SpriteLoader.load_frames(unit.display_name)
+		if data.is_empty():
+			continue
+		var cs := CombatSprite.new()
+		add_child(cs)
+		cs.setup(data)
+		cs.position = _tile_center(enemy["tile"])
+		cs.z_index = enemy["tile"].x + enemy["tile"].y + 1
+		enemy["sprite"] = cs
+		live_sprites.append(cs)
+
+	for child in get_children():
+		if child is CombatSprite and child != player_sprite and not live_sprites.has(child):
+			child.queue_free()
+
+
+func _move_sprite(cs: CombatSprite, tile: Vector2i, duration: float, then_action: String = "") -> void:
+	if cs == null:
+		return
+	cs.z_index = tile.x + tile.y + 1
+	cs.move_to(_tile_center(tile), duration, then_action)
+
+
+# ------------------------------------------------------------
+# GRIST
+# ------------------------------------------------------------
+
+func _drop_grist(unit: EnemyBase, tile: Vector2i) -> void:
+	var center := _tile_center(tile)
+	for type in Grist.roll_drops(unit.display_name, grist_rng):
+		var angle := grist_rng.randf() * TAU
+		var dist := grist_rng.randf_range(12.0, 26.0)
+		var rest := center + Vector2(cos(angle), sin(angle) * 0.5) * dist
+		_spawn_pickup(type, rest, true, center + Vector2(0, -10))
+
+
+func _spawn_pickup(type: String, rest: Vector2, animate: bool, from: Vector2 = Vector2.ZERO) -> void:
+	if not Grist.TYPES.has(type):
+		return
+	var pickup := GristPickup.new()
+	add_child(pickup)
+	pickup.setup(type, from if animate else rest, rest, animate)
+	grist_drops.append(pickup)
+
+
+func _try_collect_grist(point: Vector2) -> bool:
+	for i in range(grist_drops.size() - 1, -1, -1):
+		var pickup := grist_drops[i]
+		if not is_instance_valid(pickup):
+			grist_drops.remove_at(i)
+			continue
+		if pickup.hit_test(point):
+			var type := pickup.grist_type
+			if pickup.collect():
+				grist_drops.remove_at(i)
+				if is_instance_valid(grist_hud):
+					grist_hud.refresh(type)
+				if is_instance_valid(pickup_sound):
+					pickup_sound.pitch_scale = randf_range(0.95, 1.2)
+					pickup_sound.play()
+				save_current_battle()
+			return true
+	return false
+
+
+func _clear_grist() -> void:
+	for pickup in grist_drops:
+		if is_instance_valid(pickup):
+			pickup.queue_free()
+	grist_drops.clear()
+
+
+func _grist_save_data() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for pickup in grist_drops:
+		if is_instance_valid(pickup) and not pickup.collected:
+			result.append({
+				"type": pickup.grist_type,
+				"x": pickup.position.x,
+				"y": pickup.position.y
+			})
+	return result
+
+
+func _make_pickup_sound() -> AudioStreamWAV:
+	var rate := 22050
+	var count := int(rate * 0.12)
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env := 1.0 - float(i) / float(count)
+		var freq := 700.0 + 900.0 * (float(i) / float(count))
+		var v := int(sin(TAU * freq * t) * env * 9000.0)
+		bytes.encode_s16(i * 2, v)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.data = bytes
+	return wav
