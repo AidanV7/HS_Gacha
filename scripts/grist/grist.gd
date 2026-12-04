@@ -8,18 +8,18 @@ const TYPES := {
 	"build": {"name": "Build Grist", "color": Color("#27c3e6"), "icon": "res://assets/grist/build_grist.png"},
 	"shale": {"name": "Shale", "color": Color("#8a52c9"), "icon": "res://assets/grist/shale.png"},
 	"amber": {"name": "Amber", "color": Color("#f2a91c"), "icon": "res://assets/grist/amber.png"},
-	"chalk": {"name": "Chalk", "color": Color("#e6e6f0"), "icon": "res://assets/grist/chalk.png"},
+	"quartz": {"name": "Quartz", "color": Color("#e6e6f0"), "icon": "res://assets/grist/quartz.png"},
 }
-const ORDER := ["build", "shale", "amber", "chalk"]
+const ORDER := ["build", "shale", "amber", "quartz"]
 
 # Per enemy: [min drops, max drops, {type: weight}]. Edit freely.
 const DROP_TABLES := {
-	"imp": [2, 3, {"build": 6, "chalk": 2}],
+	"imp": [2, 3, {"build": 6, "quartz": 2}],
 	"archer": [2, 3, {"amber": 5, "build": 3}],
-	"crawler": [2, 3, {"chalk": 5, "shale": 3}],
-	"lusus": [4, 5, {"shale": 4, "amber": 3, "chalk": 2, "build": 2}],
+	"crawler": [2, 3, {"quartz": 5, "shale": 3}],
+	"lusus": [4, 5, {"shale": 4, "amber": 3, "quartz": 2, "build": 2}],
 }
-const DEFAULT_TABLE := [2, 3, {"build": 1, "shale": 1, "amber": 1, "chalk": 1}]
+const DEFAULT_TABLE := [2, 3, {"build": 1, "shale": 1, "amber": 1, "quartz": 1}]
 
 static var counts: Dictionary = {}
 static var _loaded := false
