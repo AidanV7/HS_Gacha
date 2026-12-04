@@ -46,3 +46,5 @@ expand_mode = 3
 layout_mode = 2
 text = "hamer
 "
+
+[connection signal="gui_input" from="." to="." method="_on_gui_input"]

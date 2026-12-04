@@ -13,42 +13,47 @@ var equipped: Dictionary = {
 	"John": "john_basic_hammer",
 	"Rose": "rose_basic_wand"
 }
-
+#cost in order of grist types; build -> shale -> amber ->quartz
 var weapon_data: Dictionary = {
 	"john_basic_hammer": {
 		"name": "Basic Hammer", "character": "John", "rarity": "Common",
 		"attack": 0, "critical": 0.0, "defense": 0, "dodge": 0.0,
 		"movement": 0, "range": 0, "ability": "none",
 		"description": "A reliable starting hammer.", 
-		"image": "res://assets/weapons/Hammer.webp"
+		"image": "res://assets/weapons/Hammer.webp",
+		"cost": [0, 0, 0, 0]
 	},
 	"john_sledgehammer": {
 		"name": "Sledgehammer", "character": "John", "rarity": "Common",
 		"attack": 8, "critical": 0.0, "defense": 0, "dodge": 0.0,
 		"movement": 0, "range": 0, "ability": "none",
 		"description": "A bigger hammer with more damage.", 
-		"image": "res://assets/weapons/Sledgehammer.webp"
+		"image": "res://assets/weapons/Sledgehammer.webp",
+		"cost": [0, 10, 5, 0]
 	},
 	"john_pogohammer": {
 		"name": "Pogohammer", "character": "John", "rarity": "Uncommon",
 		"attack": 3, "critical": 8.0, "defense": 0, "dodge": 3.0,
 		"movement": 0, "range": 0, "ability": "none",
 		"description": "Bouncy hammer with a higher critical chance.",
-		"image": "res://assets/weapons/Pogohammer.webp"
+		"image": "res://assets/weapons/Pogohammer.webp",
+		"cost": [0, 10, 5, 0]
 	},
 	"john_sassacrusher": {
 		"name": "Sassacrusher", "character": "John", "rarity": "Rare",
 		"attack": 20, "critical": 0.0, "defense": 2, "dodge": -2.0,
 		"movement": -1, "range": 0, "ability": "heavy_strike",
 		"description": "Special: Heavy Strike deals 75% extra damage.",
-		"image": "res://assets/weapons/Sassacrusher.webp"
+		"image": "res://assets/weapons/Sassacrusher.webp",
+		"cost": [0, 20, 10, 0]
 	},
 	"john_wrinkler": {
 		"name": "Big Iron", "character": "John", "rarity": "Epic",
 		"attack": 15, "critical": 10.0, "defense": 5, "dodge": 0.0,
 		"movement": 0, "range": 0, "ability": "life_steal",
 		"description": "Special: Life Steal restores 35% of damage dealt as health.",
-		"image": "res://assets/weapons/Wrinklefucker.webp"
+		"image": "res://assets/weapons/Wrinklefucker.webp",
+		"cost": [0, 10, 5, 2]
 	},
 	"rose_basic_wand": {
 		"name": "Basic Wand", "character": "Rose", "rarity": "Common",
