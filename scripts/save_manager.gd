@@ -86,6 +86,7 @@ func clear_battle_progress() -> void:
 func start_new_game() -> void:
 	load_on_next_battle = false
 	clear_battle_save()
+	Grist.reset()
 
 	if StageData.has_method("reset_progress"):
 		StageData.reset_progress()

@@ -2,16 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bfnin4dqe4tm0"
-valid=false
+uid="uid://ctnvjsfooq31s"
+path="res://.godot/imported/empty_room.png-cd8f079d753d3def0934d5a09eefe786.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
-source_file="res://faygo.png"
+source_file="res://Assests/backgrounds/empty_room.png"
+dest_files=["res://.godot/imported/empty_room.png-cd8f079d753d3def0934d5a09eefe786.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=3
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

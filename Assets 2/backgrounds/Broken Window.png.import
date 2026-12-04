@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/Broken Window.png-b1c7d53550f229261dad1bd0acb
 
 [params]
 
-compress/mode=0
+compress/mode=3
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
