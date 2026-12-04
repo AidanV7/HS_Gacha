@@ -15,7 +15,7 @@ func setup(type: String, start: Vector2, rest: Vector2, animate: bool = true) ->
 	sprite = Sprite2D.new()
 	sprite.texture = Grist.get_icon(type)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.scale = Vector2(2, 2)
+	sprite.scale = Vector2(0.1, 0.1)
 	add_child(sprite)
 	if animate:
 		position = start

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btm642fypb64k"
-path="res://.godot/imported/chalk.png-9b54dae87a44044afe1828b16daf6df3.ctex"
+uid="uid://b5y4ta4xm5x8s"
+path="res://.godot/imported/quartz.png-7be4b7fe9746566f7a3e85ede4de2666.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/grist/chalk.png"
-dest_files=["res://.godot/imported/chalk.png-9b54dae87a44044afe1828b16daf6df3.ctex"]
+source_file="res://assets/grist/quartz.png"
+dest_files=["res://.godot/imported/quartz.png-7be4b7fe9746566f7a3e85ede4de2666.ctex"]
 
 [params]
 
