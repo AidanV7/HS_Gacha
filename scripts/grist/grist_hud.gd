@@ -29,11 +29,16 @@ func _init() -> void:
 		labels[t] = label
 		icons[t] = icon
 	refresh()
+	GristInventory.grist_changed.connect(_on_grist_changed)
+
+
+func _on_grist_changed(type: String) -> void:
+	refresh(type)
 
 
 func refresh(flash_type: String = "") -> void:
 	for t in Grist.ORDER:
-		labels[t].text = "%s: %d" % [Grist.TYPES[t]["name"], Grist.get_count(t)]
+		labels[t].text = "%s: %d" % [Grist.TYPES[t]["name"], GristInventory.get_count(t)]
 	if flash_type != "" and icons.has(flash_type):
 		var icon: TextureRect = icons[flash_type]
 		icon.pivot_offset = icon.size * 0.5
