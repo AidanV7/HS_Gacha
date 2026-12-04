@@ -34,7 +34,7 @@ func collect() -> bool:
 	if collected:
 		return false
 	collected = true
-	Grist.add(grist_type, 1)
+	GristInventory.add(grist_type, 1)
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(sprite, "scale", Vector2(3.2, 3.2), 0.16)
 	tw.tween_property(self, "modulate:a", 0.0, 0.16)
