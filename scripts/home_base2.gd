@@ -7,6 +7,7 @@ var selected_piece: Furniture = null
 const furniture = preload("res://scenes/furniture.tscn")
 const PAUSE_MENU_SCENE: PackedScene = preload("res://scenes/pause_menu.tscn")
 const GACHA_MENU_SCENE: PackedScene = preload("res://scenes/gacha_menu.tscn")
+const CRAFTING_MENU_SCENE: PackedScene = preload("res://scenes/crafting_menu.tscn")
 var occupied_slots = []
 var furniture_list=[]
 const STAGE_SELECT_PATH := "res://scenes/stage_select.tscn"
@@ -28,7 +29,12 @@ func _input(event: InputEvent) -> void:
 			_open_gacha_menu()
 			get_viewport().set_input_as_handled()
 			return
-
+	
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_C and not menu_open and state == StatesEnum.IDLE:
+			_on_crafting_pressed()
+			return
+	
 	if Input.is_action_just_pressed("escape"):
 		if menu_open:
 			_close_pause_menu()
@@ -255,6 +261,20 @@ func _on_main_menu_pressed() -> void:
 	tree.paused = false
 
 	var error := tree.change_scene_to_file(MAIN_MENU_PATH)
+
+	if error != OK:
+		push_error("Could not open Main Menu: " + MAIN_MENU_PATH)
+		
+		
+func _on_crafting_pressed():
+	var tree := get_tree()
+
+	if tree == null:
+		return
+
+	tree.paused = false
+
+	var error := tree.change_scene_to_file("res://scenes/crafting_menu.tscn")
 
 	if error != OK:
 		push_error("Could not open Main Menu: " + MAIN_MENU_PATH)

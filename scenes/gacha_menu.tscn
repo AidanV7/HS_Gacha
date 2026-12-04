@@ -1,8 +1,256 @@
-[gd_scene format=3 uid="uid://cqqhm2sjllt0u"]
+[gd_scene format=3 uid="uid://bvyu5pw8m3vhb"]
 
-[ext_resource type="Script" uid="uid://jfm2pqorx7xh" path="res://scripts/ui/gacha_menu.gd" id="1_jtsyr"]
+[ext_resource type="Script" uid="uid://jfm2pqorx7xh" path="res://scripts/ui/gacha_menu.gd" id="1_script"]
 
-[node name="GachaMenu" type="Control" unique_id=17542122]
+[node name="GachaMenu" type="Control" unique_id=1689505345]
 layout_mode = 3
-anchors_preset = 0
-script = ExtResource("1_jtsyr")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=2117206616]
+layer = 20
+
+[node name="Background" type="ColorRect" parent="CanvasLayer" unique_id=764503900]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.23921569, 0.23921569, 0.23921569, 1)
+
+[node name="TopLine" type="ColorRect" parent="CanvasLayer" unique_id=784156265]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 4.0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer" unique_id=1473376088]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Page" type="VBoxContainer" parent="CanvasLayer/Margin" unique_id=1371015750]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Header" type="HBoxContainer" parent="CanvasLayer/Margin/Page" unique_id=1757241554]
+layout_mode = 2
+
+[node name="TitleStack" type="VBoxContainer" parent="CanvasLayer/Margin/Page/Header" unique_id=1089600861]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Title" type="Label" parent="CanvasLayer/Margin/Page/Header/TitleStack" unique_id=176814564]
+layout_mode = 2
+text = "WEAPON TERMINAL"
+
+[node name="Subtitle" type="Label" parent="CanvasLayer/Margin/Page/Header/TitleStack" unique_id=1991173013]
+layout_mode = 2
+text = "TRADE GRIST FOR EQUIPMENT."
+
+[node name="GristLabel" type="RichTextLabel" parent="CanvasLayer/Margin/Page/Header" unique_id=160295911]
+layout_mode = 2
+bbcode_enabled = true
+text = "[img=32]res://assets/faygo.png[/img]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+autowrap_trim_flags = 128
+vertical_alignment = 1
+
+[node name="BackButton" type="Button" parent="CanvasLayer/Margin/Page/Header" unique_id=1404171125]
+custom_minimum_size = Vector2(110, 44)
+layout_mode = 2
+text = "BACK"
+
+[node name="Columns" type="HBoxContainer" parent="CanvasLayer/Margin/Page" unique_id=894233845]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="SummonPanel" type="PanelContainer" parent="CanvasLayer/Margin/Page/Columns" unique_id=1380201214]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="SummonLayout" type="VBoxContainer" parent="CanvasLayer/Margin/Page/Columns/SummonPanel" unique_id=1737858394]
+layout_mode = 2
+
+[node name="Banner" type="Label" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout" unique_id=1538416749]
+layout_mode = 2
+text = "WEAPON REQUISITION"
+horizontal_alignment = 1
+
+[node name="CharacterRow" type="HBoxContainer" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout" unique_id=697519439]
+layout_mode = 2
+alignment = 1
+
+[node name="CharacterCaption" type="Label" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/CharacterRow" unique_id=216986076]
+layout_mode = 2
+text = "WEAPON FOR"
+
+[node name="CharacterOption" type="OptionButton" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/CharacterRow" unique_id=445025988]
+custom_minimum_size = Vector2(150, 38)
+layout_mode = 2
+item_count = 2
+popup/item_0/text = "JOHN"
+popup/item_0/id = 0
+popup/item_1/text = "ROSE"
+popup/item_1/id = 1
+
+[node name="Display" type="PanelContainer" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout" unique_id=1879634083]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="DisplayCenter" type="CenterContainer" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/Display" unique_id=1579346482]
+layout_mode = 2
+
+[node name="DisplayStack" type="VBoxContainer" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/Display/DisplayCenter" unique_id=397844311]
+layout_mode = 2
+alignment = 1
+
+[node name="SummonIcon" type="Label" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/Display/DisplayCenter/DisplayStack" unique_id=1532017724]
+layout_mode = 2
+text = "✦"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Prompt" type="Label" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/Display/DisplayCenter/DisplayStack" unique_id=939585527]
+layout_mode = 2
+text = "SELECT A WEAPON TO REQUISITION"
+horizontal_alignment = 1
+
+[node name="Rates" type="Label" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout" unique_id=1656456079]
+layout_mode = 2
+text = "COMMON  50%   •   UNCOMMON  30%   •   RARE  15%
+EPIC  4%   •   LEGENDARY  1%"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RollButton" type="Button" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout" unique_id=1398630933]
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+text = "SUMMON WEAPON"
+
+[node name="StatusLabel" type="Label" parent="CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout" unique_id=2131762185]
+layout_mode = 2
+text = "Choose a character, then summon a weapon."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RightColumn" type="VBoxContainer" parent="CanvasLayer/Margin/Page/Columns" unique_id=1865746975]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ResultPanel" type="PanelContainer" parent="CanvasLayer/Margin/Page/Columns/RightColumn" unique_id=114459605]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ResultLayout" type="VBoxContainer" parent="CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel" unique_id=1931478771]
+layout_mode = 2
+
+[node name="RecentLabel" type="Label" parent="CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel/ResultLayout" unique_id=1761612918]
+layout_mode = 2
+text = "RECENT ACQUISITION"
+autowrap_mode = 3
+
+[node name="ResultRarityLabel" type="Label" parent="CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel/ResultLayout" unique_id=315792032]
+layout_mode = 2
+text = "NO RESULT YET"
+autowrap_mode = 3
+
+[node name="ResultNameLabel" type="Label" parent="CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel/ResultLayout" unique_id=935717898]
+layout_mode = 2
+text = "Your next weapon"
+autowrap_mode = 3
+
+[node name="ResultDescriptionLabel" type="Label" parent="CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel/ResultLayout" unique_id=1424829840]
+layout_mode = 2
+text = "Your summoned weapon and its details will appear here."
+autowrap_mode = 3
+
+[node name="ResultStatsLabel" type="Label" parent="CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel/ResultLayout" unique_id=438315553]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="InventoryPanel" type="PanelContainer" parent="CanvasLayer/Margin/Page/Columns/RightColumn" unique_id=165676762]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="InventoryLayout" type="VBoxContainer" parent="CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel" unique_id=491077977]
+layout_mode = 2
+
+[node name="InventoryHeader" type="HBoxContainer" parent="CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel/InventoryLayout" unique_id=1689389841]
+layout_mode = 2
+
+[node name="InventoryTitle" type="Label" parent="CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel/InventoryLayout/InventoryHeader" unique_id=1139411134]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "WEAPON STORAGE"
+
+[node name="InventoryCountLabel" type="Label" parent="CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel/InventoryLayout/InventoryHeader" unique_id=1784423460]
+layout_mode = 2
+text = "0"
+
+[node name="Scroll" type="ScrollContainer" parent="CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel/InventoryLayout" unique_id=679978612]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="InventoryList" type="VBoxContainer" parent="CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel/InventoryLayout/Scroll" unique_id=2035146981]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TutorialOverlay" type="ColorRect" parent="CanvasLayer" unique_id=1305631497]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Center" type="CenterContainer" parent="CanvasLayer/TutorialOverlay" unique_id=1169659931]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TutorialCard" type="PanelContainer" parent="CanvasLayer/TutorialOverlay/Center" unique_id=65376528]
+custom_minimum_size = Vector2(440, 220)
+layout_mode = 2
+
+[node name="TutorialContent" type="VBoxContainer" parent="CanvasLayer/TutorialOverlay/Center/TutorialCard" unique_id=123441142]
+layout_mode = 2
+
+[node name="TutorialTitle" type="Label" parent="CanvasLayer/TutorialOverlay/Center/TutorialCard/TutorialContent" unique_id=637476006]
+layout_mode = 2
+text = "FIRST WEAPON"
+
+[node name="TutorialText" type="Label" parent="CanvasLayer/TutorialOverlay/Center/TutorialCard/TutorialContent" unique_id=2045470509]
+custom_minimum_size = Vector2(0, 86)
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="TutorialCharacterOption" type="OptionButton" parent="CanvasLayer/TutorialOverlay/Center/TutorialCard/TutorialContent" unique_id=506470911]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+item_count = 2
+popup/item_0/text = "JOHN"
+popup/item_0/id = 0
+popup/item_1/text = "ROSE"
+popup/item_1/id = 1
+
+[node name="TutorialButton" type="Button" parent="CanvasLayer/TutorialOverlay/Center/TutorialCard/TutorialContent" unique_id=1240136180]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "CONTINUE"

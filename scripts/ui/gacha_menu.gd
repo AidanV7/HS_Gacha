@@ -23,7 +23,7 @@ const RARITY_COLORS := {
 
 var selected_character: String = "John"
 
-var grist_label: Label
+var grist_label: RichTextLabel
 var status_label: Label
 var result_name_label: Label
 var result_rarity_label: Label
@@ -36,6 +36,7 @@ var roll_button: Button
 var inventory_count_label: Label
 var is_rolling: bool = false
 var ui_root: Control
+var background: ColorRect
 var tutorial_overlay: ColorRect
 var tutorial_card: PanelContainer
 var tutorial_title: Label
@@ -48,261 +49,73 @@ var waiting_for_equip: bool = false
 
 
 func _ready() -> void:
-	# Put the menu on its own canvas so it always uses the full game window,
-	# even when this scene is instanced under a Node2D.
-	var canvas := CanvasLayer.new()
-	canvas.layer = 20
-	add_child(canvas)
+	ui_root = self
+	background = $CanvasLayer/Background
+	grist_label = $CanvasLayer/Margin/Page/Header/GristLabel
+	status_label = $CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/StatusLabel
+	result_name_label = $CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel/ResultLayout/ResultNameLabel
+	result_rarity_label = $CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel/ResultLayout/ResultRarityLabel
+	result_description_label = $CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel/ResultLayout/ResultDescriptionLabel
+	result_stats_label = $CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel/ResultLayout/ResultStatsLabel
+	summon_icon = $CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/Display/DisplayCenter/DisplayStack/SummonIcon
+	inventory_list = $CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel/InventoryLayout/Scroll/InventoryList
+	character_option = $CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/CharacterRow/CharacterOption
+	roll_button = $CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/RollButton
+	inventory_count_label = $CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel/InventoryLayout/InventoryHeader/InventoryCountLabel
+	tutorial_overlay = $CanvasLayer/TutorialOverlay
+	tutorial_card = $CanvasLayer/TutorialOverlay/Center/TutorialCard
+	tutorial_title = $CanvasLayer/TutorialOverlay/Center/TutorialCard/TutorialContent/TutorialTitle
+	tutorial_text = $CanvasLayer/TutorialOverlay/Center/TutorialCard/TutorialContent/TutorialText
+	tutorial_button = $CanvasLayer/TutorialOverlay/Center/TutorialCard/TutorialContent/TutorialButton
+	tutorial_character_option = $CanvasLayer/TutorialOverlay/Center/TutorialCard/TutorialContent/TutorialCharacterOption
 
-	ui_root = Control.new()
-	ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ui_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	canvas.add_child(ui_root)
+	_apply_static_styles()
+	character_option.item_selected.connect(_on_character_selected)
+	roll_button.pressed.connect(_on_roll_pressed)
+	$CanvasLayer/Margin/Page/Header/BackButton.pressed.connect(_on_back_pressed)
+	tutorial_character_option.item_selected.connect(_on_tutorial_character_selected)
+	tutorial_button.pressed.connect(_on_tutorial_button_pressed)
 
-	_build_interface()
 	_refresh()
-
+	tutorial_overlay.visible = false
 	if not WeaponManager.gacha_tutorial_completed:
 		_start_gacha_tutorial()
 
 
-func _build_interface() -> void:
-
-	var background := ColorRect.new()
+func _apply_static_styles() -> void:
 	background.color = BACKGROUND
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui_root.add_child(background)
-
-	var top_line := ColorRect.new()
-	top_line.color = CYAN
-	top_line.anchor_right = 1.0
-	top_line.offset_bottom = 4.0
-	top_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui_root.add_child(top_line)
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 34)
-	margin.add_theme_constant_override("margin_right", 34)
-	margin.add_theme_constant_override("margin_top", 22)
-	margin.add_theme_constant_override("margin_bottom", 22)
-	ui_root.add_child(margin)
-
-	var page := VBoxContainer.new()
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 18)
-	margin.add_child(page)
-
-	_build_header(page)
-	_build_main_content(page)
-
-
-func _build_header(parent: VBoxContainer) -> void:
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 14)
-	parent.add_child(header)
-
-	var title_stack := VBoxContainer.new()
-	title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_stack.add_theme_constant_override("separation", 2)
-	header.add_child(title_stack)
-
-	var title := _make_label("WEAPON TERMINAL", 30, TEXT_MAIN)
-	title_stack.add_child(title)
-
-	var subtitle := _make_label("TRADE GRIST FOR EQUIPMENT.", 11, CYAN)
-	title_stack.add_child(subtitle)
-
-	grist_label = _make_label("GRIST: 0", 18, GOLD)
-	grist_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	header.add_child(grist_label)
-
-	var back_button := _make_button("BACK", PANEL_LIGHT)
-	back_button.custom_minimum_size = Vector2(110, 44)
-	back_button.pressed.connect(_on_back_pressed)
-	header.add_child(back_button)
-
-
-func _build_main_content(parent: VBoxContainer) -> void:
-	var columns := HBoxContainer.new()
-	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override("separation", 18)
-	parent.add_child(columns)
-
-	var summon_panel := _make_panel(PANEL)
-	summon_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	summon_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_child(summon_panel)
-
-	var summon_layout := VBoxContainer.new()
-	summon_layout.add_theme_constant_override("separation", 14)
-	summon_panel.add_child(summon_layout)
-
-	var banner := _make_label("WEAPON REQUISITION", 14, CYAN)
-	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	summon_layout.add_child(banner)
-
-	var character_row := HBoxContainer.new()
-	character_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	character_row.add_theme_constant_override("separation", 10)
-	summon_layout.add_child(character_row)
-
-	character_row.add_child(_make_label("WEAPON FOR", 12, TEXT_MUTED))
-	character_option = OptionButton.new()
-	character_option.add_item("JOHN")
-	character_option.add_item("ROSE")
-	character_option.custom_minimum_size = Vector2(150, 38)
-	character_option.add_theme_font_size_override("font_size", 15)
-	character_option.item_selected.connect(_on_character_selected)
-	character_row.add_child(character_option)
-
-	var display := PanelContainer.new()
-	display.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	display.add_theme_stylebox_override("panel", _panel_style(PANEL_LIGHT, Color("#5a5145"), 1, 2))
-	summon_layout.add_child(display)
-
-	var display_center := CenterContainer.new()
-	display.add_child(display_center)
-
-	var display_stack := VBoxContainer.new()
-	display_stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	display_stack.add_theme_constant_override("separation", 12)
-	display_center.add_child(display_stack)
-
-	summon_icon = _make_label("✦", 92, PURPLE)
-	summon_icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	summon_icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	display_stack.add_child(summon_icon)
-
-	var prompt := _make_label("SELECT A WEAPON TO REQUISITION", 17, TEXT_MAIN)
-	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	display_stack.add_child(prompt)
-
-	var rates := _make_label("COMMON  50%   •   UNCOMMON  30%   •   RARE  15%\nEPIC  4%   •   LEGENDARY  1%", 11, TEXT_MUTED)
-	rates.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rates.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	summon_layout.add_child(rates)
-
-	roll_button = _make_button("SUMMON WEAPON  •  %d GRIST" % WeaponManager.ROLL_COST, Color("#80502d"))
-	roll_button.custom_minimum_size = Vector2(0, 58)
-	roll_button.add_theme_font_size_override("font_size", 18)
-	roll_button.pressed.connect(_on_roll_pressed)
-	summon_layout.add_child(roll_button)
-
-	status_label = _make_label("Choose a character, then summon a weapon.", 12, TEXT_MUTED)
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	summon_layout.add_child(status_label)
-
-	var right_column := VBoxContainer.new()
-	right_column.custom_minimum_size.x = 340
-	right_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_column.add_theme_constant_override("separation", 18)
-	columns.add_child(right_column)
-
-	var result_panel := _make_panel(PANEL)
-	result_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_column.add_child(result_panel)
-
-	var result_layout := VBoxContainer.new()
-	result_layout.add_theme_constant_override("separation", 9)
-	result_panel.add_child(result_layout)
-
-	result_layout.add_child(_make_label("RECENT ACQUISITION", 13, CYAN))
-	result_rarity_label = _make_label("NO RESULT YET", 12, TEXT_MUTED)
-	result_layout.add_child(result_rarity_label)
-	result_name_label = _make_label("Your next weapon", 23, TEXT_MAIN)
-	result_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	result_layout.add_child(result_name_label)
-	result_description_label = _make_label("Your summoned weapon and its details will appear here.", 12, TEXT_MUTED)
-	result_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	result_layout.add_child(result_description_label)
-	result_stats_label = _make_label("", 12, TEXT_MAIN)
-	result_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	result_layout.add_child(result_stats_label)
-
-	var inventory_panel := _make_panel(PANEL)
-	inventory_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_column.add_child(inventory_panel)
-
-	var inventory_layout := VBoxContainer.new()
-	inventory_layout.add_theme_constant_override("separation", 8)
-	inventory_panel.add_child(inventory_layout)
-
-	var inventory_header := HBoxContainer.new()
-	inventory_layout.add_child(inventory_header)
-
-	var inventory_title := _make_label("WEAPON STORAGE", 14, TEXT_MAIN)
-	inventory_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inventory_header.add_child(inventory_title)
-
-	inventory_count_label = _make_label("0", 12, TEXT_MUTED)
-	inventory_header.add_child(inventory_count_label)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	inventory_layout.add_child(scroll)
-
-	inventory_list = VBoxContainer.new()
-	inventory_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inventory_list.add_theme_constant_override("separation", 7)
-	scroll.add_child(inventory_list)
-
+	$CanvasLayer/TopLine.color = CYAN
+	$CanvasLayer/Margin.add_theme_constant_override("margin_left", 34)
+	$CanvasLayer/Margin.add_theme_constant_override("margin_right", 34)
+	$CanvasLayer/Margin.add_theme_constant_override("margin_top", 22)
+	$CanvasLayer/Margin.add_theme_constant_override("margin_bottom", 22)
+	$CanvasLayer/Margin/Page.add_theme_constant_override("separation", 18)
+	$CanvasLayer/Margin/Page/Header.add_theme_constant_override("separation", 14)
+	$CanvasLayer/Margin/Page/Header/TitleStack.add_theme_constant_override("separation", 2)
+	$CanvasLayer/Margin/Page/Columns.add_theme_constant_override("separation", 18)
+	$CanvasLayer/Margin/Page/Columns/SummonPanel.add_theme_stylebox_override("panel", _panel_style(PANEL, Color("#51483d"), 1, 2))
+	$CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout.add_theme_constant_override("separation", 14)
+	$CanvasLayer/Margin/Page/Columns/SummonPanel/SummonLayout/Display.add_theme_stylebox_override("panel", _panel_style(PANEL_LIGHT, Color("#5a5145"), 1, 2))
+	$CanvasLayer/Margin/Page/Columns/RightColumn.add_theme_constant_override("separation", 18)
+	$CanvasLayer/Margin/Page/Columns/RightColumn/ResultPanel.add_theme_stylebox_override("panel", _panel_style(PANEL, Color("#51483d"), 1, 2))
+	$CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel.add_theme_stylebox_override("panel", _panel_style(PANEL, Color("#51483d"), 1, 2))
+	$CanvasLayer/TutorialOverlay.color = Color(0, 0, 0, 0.72)
+	$CanvasLayer/TutorialOverlay/Center/TutorialCard.custom_minimum_size = Vector2(440, 220)
+	$CanvasLayer/TutorialOverlay/Center/TutorialCard.add_theme_stylebox_override("panel", _panel_style(Color("#25231f"), Color("#d18b45"), 2, 2))
+	$CanvasLayer/TutorialOverlay/Center/TutorialCard/TutorialContent.add_theme_constant_override("separation", 12)
+	$CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel/InventoryLayout.add_theme_constant_override("separation", 8)
+	$CanvasLayer/Margin/Page/Columns/RightColumn/InventoryPanel/InventoryLayout/Scroll/InventoryList.add_theme_constant_override("separation", 7)
 
 func _start_gacha_tutorial() -> void:
 	tutorial_active = true
 	tutorial_step = 0
-	_build_tutorial_overlay()
+	tutorial_overlay.visible = true
 	_update_tutorial()
 
 
 func _build_tutorial_overlay() -> void:
-	tutorial_overlay = ColorRect.new()
-	tutorial_overlay.color = Color(0, 0, 0, 0.72)
-	tutorial_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tutorial_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	ui_root.add_child(tutorial_overlay)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tutorial_overlay.add_child(center)
-
-	tutorial_card = PanelContainer.new()
-	tutorial_card.custom_minimum_size = Vector2(440, 220)
-	tutorial_card.add_theme_stylebox_override(
-		"panel",
-		_panel_style(Color("#25231f"), Color("#d18b45"), 2, 2)
-	)
-	center.add_child(tutorial_card)
-
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 12)
-	tutorial_card.add_child(content)
-
-	tutorial_title = _make_label("FIRST WEAPON", 22, Color("#e4b45d"))
-	content.add_child(tutorial_title)
-
-	tutorial_text = _make_label("", 14, TEXT_MAIN)
-	tutorial_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tutorial_text.custom_minimum_size.y = 86
-	content.add_child(tutorial_text)
-
-	tutorial_character_option = OptionButton.new()
-	tutorial_character_option.add_item("JOHN")
-	tutorial_character_option.add_item("ROSE")
-	tutorial_character_option.custom_minimum_size = Vector2(0, 38)
-	tutorial_character_option.item_selected.connect(_on_tutorial_character_selected)
-	content.add_child(tutorial_character_option)
-
-	tutorial_button = _make_button("CONTINUE", Color("#80502d"))
-	tutorial_button.custom_minimum_size = Vector2(0, 42)
-	tutorial_button.pressed.connect(_on_tutorial_button_pressed)
-	content.add_child(tutorial_button)
-
+	# Tutorial controls are authored in gacha_menu.tscn.
+	pass
 
 func _update_tutorial() -> void:
 	if not tutorial_active:
@@ -497,7 +310,7 @@ func _refresh() -> void:
 	if not is_instance_valid(grist_label):
 		return
 
-	grist_label.text = "GRIST: %d" % WeaponManager.grist
+
 	if WeaponManager.gacha_free_roll_available:
 		roll_button.text = "FIRST SUMMON  •  FREE"
 	else:

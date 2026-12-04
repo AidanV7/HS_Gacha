@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://cvk1kfe0r2xsd"]
+
+[ext_resource type="Script" uid="uid://cgc7mdf61q0jm" path="res://scenes/blueprint_item.gd" id="1_mboqf"]
+[ext_resource type="Texture2D" uid="uid://cwrmekg042unv" path="res://assets/item_card.png" id="1_vveq5"]
+[ext_resource type="Texture2D" uid="uid://d25rwto1bi22t" path="res://assets/weapons/Hammer.webp" id="2_xyqsj"]
+[ext_resource type="Texture2D" uid="uid://bgh0gdw2ha752" path="res://assets/check_mark.png" id="3_jc5k7"]
+
+[node name="BlueprintItem" type="MarginContainer" unique_id=564285759]
+size_flags_horizontal = 0
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+script = ExtResource("1_mboqf")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=607561071]
+layout_mode = 2
+
+[node name="CaptchaCard" type="TextureRect" parent="VBoxContainer" unique_id=1537242591]
+custom_maximum_size = Vector2(100, 150)
+layout_mode = 2
+texture = ExtResource("1_vveq5")
+
+[node name="ItemImage" type="TextureRect" parent="VBoxContainer/CaptchaCard" unique_id=410511398]
+custom_maximum_size = Vector2(-1, 80)
+layout_mode = 0
+offset_left = 14.0
+offset_top = 35.0
+offset_right = 69.0
+offset_bottom = 115.0
+texture = ExtResource("2_xyqsj")
+expand_mode = 3
+
+[node name="CheckImage" type="TextureRect" parent="VBoxContainer/CaptchaCard" unique_id=1530273469]
+visible = false
+custom_maximum_size = Vector2(40, -1)
+layout_mode = 0
+offset_left = 57.0
+offset_top = 100.0
+offset_right = 97.0
+offset_bottom = 140.0
+texture = ExtResource("3_jc5k7")
+expand_mode = 3
+
+[node name="Label" type="Label" parent="VBoxContainer" unique_id=646883086]
+layout_mode = 2
+text = "hamer
+"

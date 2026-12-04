@@ -1,0 +1,94 @@
+[gd_scene format=3 uid="uid://cjy1g2wtf2nl5"]
+
+[ext_resource type="Script" uid="uid://d24h66ptvbdmq" path="res://scripts/crafting_menu.gd" id="1_uiuyx"]
+
+[node name="CraftingMenu" type="Control" unique_id=1009545136]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_uiuyx")
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=1887970335]
+layout_mode = 0
+offset_right = 1152.0
+offset_bottom = 648.0
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer" unique_id=1960690371]
+layout_mode = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 20
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/MarginContainer" unique_id=1438746946]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="PanelContainer/MarginContainer/VBoxContainer" unique_id=1314398001]
+layout_mode = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="PanelContainer/MarginContainer/VBoxContainer/Header" unique_id=852702793]
+layout_mode = 2
+
+[node name="RichTextLabel" type="RichTextLabel" parent="PanelContainer/MarginContainer/VBoxContainer/Header/HBoxContainer" unique_id=1552713149]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 40
+text = "ALCHEMITER"
+fit_content = true
+autowrap_mode = 0
+
+[node name="CharacterFilter" type="HBoxContainer" parent="PanelContainer/MarginContainer/VBoxContainer" unique_id=982075261]
+layout_mode = 2
+alignment = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer/MarginContainer/VBoxContainer/CharacterFilter" unique_id=121963879]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_right = 20
+
+[node name="Button" type="Button" parent="PanelContainer/MarginContainer/VBoxContainer/CharacterFilter/MarginContainer" unique_id=1638168583]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "joe biden"
+
+[node name="MarginContainer2" type="MarginContainer" parent="PanelContainer/MarginContainer/VBoxContainer/CharacterFilter" unique_id=1129279929]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_right = 20
+
+[node name="Button" type="Button" parent="PanelContainer/MarginContainer/VBoxContainer/CharacterFilter/MarginContainer2" unique_id=404728939]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "joe biden"
+
+[node name="MarginContainer3" type="MarginContainer" parent="PanelContainer/MarginContainer/VBoxContainer/CharacterFilter" unique_id=1816155054]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_right = 20
+
+[node name="Button" type="Button" parent="PanelContainer/MarginContainer/VBoxContainer/CharacterFilter/MarginContainer3" unique_id=2069066467]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "joe biden"
+
+[node name="MarginContainer4" type="MarginContainer" parent="PanelContainer/MarginContainer/VBoxContainer/CharacterFilter" unique_id=1808415510]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_right = 20
+
+[node name="Button" type="Button" parent="PanelContainer/MarginContainer/VBoxContainer/CharacterFilter/MarginContainer4" unique_id=520528964]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "joe biden"
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer/MarginContainer/VBoxContainer" unique_id=1539768216]
+layout_mode = 2
+theme_override_constants/margin_top = 20
+
+[node name="ItemFlowContainer" type="GridContainer" parent="PanelContainer/MarginContainer/VBoxContainer/MarginContainer" unique_id=656231591]
+layout_mode = 2
+theme_override_constants/h_separation = 15
+theme_override_constants/v_separation = 15
+columns = 7
