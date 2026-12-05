@@ -1,18 +1,18 @@
 extends Control
 class_name GachaMenu
 
-# Weapon gacha screen.
-# WeaponManager needs to be an Autoload.
+# Main weapon gacha screen.
+# WeaponManager must be an Autoload.
 
-# Colors used by the gacha screen.
+# Homestuck palette based on the Strife deck and the kids' text colors.
 const BACKGROUND := Color("#090b10")
 const PANEL := Color("#171b22")
 const PANEL_LIGHT := Color("#222832")
 const TEXT_MAIN := Color("#f2f2f2")
 const TEXT_MUTED := Color("#aeb5c0")
-const CYAN := Color("#00e371") # Main accent
-const PURPLE := Color("#b536da") # Rose color
-const GOLD := Color("#f2a400") # Gold color
+const CYAN := Color("#00e371") # Strife deck accent
+const PURPLE := Color("#b536da") # Rose
+const GOLD := Color("#f2a400") # Dirk
 const JOHN_BLUE := Color("#0715cd")
 const ROSE_PURPLE := Color("#b536da")
 const STRIFE_GREEN := Color("#008c45")
@@ -53,15 +53,16 @@ var tutorial_step: int = 0
 var tutorial_active: bool = false
 var waiting_for_equip: bool = false
 
-# Weapon roll animation.
+# Weapon case-opening carousel.
 var carousel_scroll: ScrollContainer
 var carousel_track: HBoxContainer
 var carousel_card_width: float = 160.0
 var carousel_target_index: int = -1
 
-func _ready() -> void:
-	# Keep this menu on its own canvas so it fills the window.
 
+func _ready() -> void:
+	# Put the menu on its own canvas so it always uses the full game window,
+	# even when this scene is instanced under a Node2D.
 	var canvas := CanvasLayer.new()
 	canvas.layer = 20
 	add_child(canvas)
@@ -74,8 +75,12 @@ func _ready() -> void:
 	_build_interface()
 	_refresh()
 
-	if not WeaponManager.gacha_tutorial_completed:
-		_start_gacha_tutorial()
+	if StageData.has_completed_battle_tutorial():
+		if WeaponManager.gacha_tutorial_completed and not StageData.has_completed_gacha_tutorial():
+			StageData.complete_gacha_tutorial()
+		elif not StageData.has_completed_gacha_tutorial():
+			_start_gacha_tutorial()
+
 
 func _build_interface() -> void:
 
@@ -96,18 +101,19 @@ func _build_interface() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 34)
 	margin.add_theme_constant_override("margin_right", 34)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_bottom", 12)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 22)
 	ui_root.add_child(margin)
 
 	var page := VBoxContainer.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 10)
+	page.add_theme_constant_override("separation", 18)
 	margin.add_child(page)
 
 	_build_header(page)
 	_build_main_content(page)
+
 
 func _build_header(parent: VBoxContainer) -> void:
 	var header := HBoxContainer.new()
@@ -134,6 +140,7 @@ func _build_header(parent: VBoxContainer) -> void:
 	back_button.pressed.connect(_on_back_pressed)
 	header.add_child(back_button)
 
+
 func _build_main_content(parent: VBoxContainer) -> void:
 	var columns := HBoxContainer.new()
 	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -147,7 +154,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	columns.add_child(summon_panel)
 
 	var summon_layout := VBoxContainer.new()
-	summon_layout.add_theme_constant_override("separation", 8)
+	summon_layout.add_theme_constant_override("separation", 14)
 	summon_panel.add_child(summon_layout)
 
 	var banner := _make_label("// STRIFE DECK  /  EQUIPMENT TERMINAL", 13, CYAN)
@@ -189,8 +196,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	storage_row.add_child(weapon_storage_button)
 
 	var display := PanelContainer.new()
-	display.custom_minimum_size = Vector2(0, 230)
-	display.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	display.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	display.add_theme_stylebox_override("panel", _panel_style(PANEL_LIGHT, STRIFE_GREEN, 1, 2))
 	summon_layout.add_child(display)
 
@@ -199,7 +205,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 
 	var display_stack := VBoxContainer.new()
 	display_stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	display_stack.add_theme_constant_override("separation", 6)
+	display_stack.add_theme_constant_override("separation", 12)
 	display_center.add_child(display_stack)
 
 	var marker := _make_label("▼", 22, GOLD)
@@ -207,7 +213,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	display_stack.add_child(marker)
 
 	carousel_scroll = ScrollContainer.new()
-	carousel_scroll.custom_minimum_size = Vector2(0, 96)
+	carousel_scroll.custom_minimum_size = Vector2(0, 118)
 	carousel_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	carousel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	carousel_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -234,7 +240,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	summon_layout.add_child(rates)
 
 	roll_button = _make_button("SUMMON WEAPON  •  %d GRIST" % WeaponManager.ROLL_COST, STRIFE_GREEN)
-	roll_button.custom_minimum_size = Vector2(0, 50)
+	roll_button.custom_minimum_size = Vector2(0, 58)
 	roll_button.add_theme_font_size_override("font_size", 18)
 	roll_button.pressed.connect(_on_roll_pressed)
 	summon_layout.add_child(roll_button)
@@ -299,11 +305,13 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	inventory_list.add_theme_constant_override("separation", 7)
 	scroll.add_child(inventory_list)
 
+
 func _start_gacha_tutorial() -> void:
 	tutorial_active = true
 	tutorial_step = 0
 	_build_tutorial_overlay()
 	_update_tutorial()
+
 
 func _build_tutorial_overlay() -> void:
 	tutorial_overlay = ColorRect.new()
@@ -348,6 +356,7 @@ func _build_tutorial_overlay() -> void:
 	tutorial_button.pressed.connect(_on_tutorial_button_pressed)
 	content.add_child(tutorial_button)
 
+
 func _update_tutorial() -> void:
 	if not tutorial_active:
 		return
@@ -375,14 +384,16 @@ func _update_tutorial() -> void:
 			tutorial_button.text = "GOT IT"
 		4:
 			tutorial_title.text = "YOU'RE READY"
-			tutorial_text.text = "That's the weapon terminal. In battle, move into range, choose a target, attack, and use your weapon's special ability when it matters. Grist comes from defeated enemies."
+			tutorial_text.text = "You finished the first requisition. Equip your weapon before your next battle. You earn Grist by defeating enemies, and can use it to summon more weapons."
 			tutorial_button.text = "FINISH"
 			waiting_for_equip = false
+
 
 func _on_tutorial_character_selected(index: int) -> void:
 	selected_character = "John" if index == 0 else "Rose"
 	character_option.select(index)
 	_refresh()
+
 
 func _on_tutorial_button_pressed() -> void:
 	if not tutorial_active:
@@ -409,13 +420,16 @@ func _on_tutorial_button_pressed() -> void:
 		4:
 			_finish_gacha_tutorial()
 
+
 func _finish_gacha_tutorial() -> void:
 	tutorial_active = false
 	WeaponManager.gacha_tutorial_completed = true
 	WeaponManager.save_tutorial_progress()
+	StageData.complete_gacha_tutorial()
 	if is_instance_valid(tutorial_overlay):
 		tutorial_overlay.queue_free()
 	_refresh()
+
 
 func _make_label(value: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -423,6 +437,7 @@ func _make_label(value: String, font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
+
 
 func _make_button(value: String, color: Color) -> Button:
 	var button := Button.new()
@@ -435,10 +450,12 @@ func _make_button(value: String, color: Color) -> Button:
 	button.add_theme_stylebox_override("disabled", _panel_style(color.darkened(0.25), color.darkened(0.2), 2, 0))
 	return button
 
+
 func _make_panel(color: Color) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", _panel_style(color, Color("#414956"), 1, 0))
 	return panel
+
 
 func _panel_style(fill: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -452,11 +469,13 @@ func _panel_style(fill: Color, border: Color, border_width: int, radius: int) ->
 	style.content_margin_bottom = 12
 	return style
 
+
 func _on_character_selected(index: int) -> void:
 	selected_character = "John" if index == 0 else "Rose"
 	var character_color := JOHN_BLUE if selected_character == "John" else ROSE_PURPLE
 	character_option.add_theme_stylebox_override("normal", _panel_style(PANEL_LIGHT, character_color, 2, 0))
 	_refresh()
+
 
 func _on_roll_pressed() -> void:
 	if is_rolling:
@@ -473,7 +492,7 @@ func _on_roll_pressed() -> void:
 	summon_icon.text = "SEARCHING FOR DROP..."
 	summon_icon.add_theme_color_override("font_color", TEXT_MAIN)
 
-	# Choose the weapon before the animation starts.
+	# The manager chooses and records the reward before the animation.
 	var result: Dictionary
 	if WeaponManager.gacha_free_roll_available:
 		result = WeaponManager.roll_tutorial_weapon(selected_character)
@@ -505,8 +524,8 @@ func _on_roll_pressed() -> void:
 
 	is_rolling = false
 	character_option.disabled = false
-	roll_button.disabled = false
 	_refresh()
+
 
 func _build_weapon_carousel(winning_weapon: Dictionary) -> int:
 	for child in carousel_track.get_children():
@@ -529,7 +548,7 @@ func _build_weapon_carousel(winning_weapon: Dictionary) -> int:
 	var target_index := -1
 	var card_index := 0
 
-	# Repeat the cards so the carousel has room to scroll.
+	# Five passes give the reel enough distance to build up speed.
 	for round_index in range(5):
 		for weapon_id in weapon_ids:
 			var weapon: Dictionary = WeaponManager.weapon_data[weapon_id]
@@ -537,7 +556,7 @@ func _build_weapon_carousel(winning_weapon: Dictionary) -> int:
 			var rarity_color: Color = RARITY_COLORS.get(rarity, TEXT_MUTED)
 
 			var card := PanelContainer.new()
-			card.custom_minimum_size = Vector2(carousel_card_width, 84)
+			card.custom_minimum_size = Vector2(carousel_card_width, 100)
 			card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			card.add_theme_stylebox_override(
 				"panel",
@@ -570,50 +589,51 @@ func _build_weapon_carousel(winning_weapon: Dictionary) -> int:
 
 	return target_index
 
+
+
 func _animate_weapon_carousel(target_index: int) -> void:
 	if target_index < 0:
 		summon_icon.text = "WEAPON ACQUIRED"
 		return
 
-	# Wait for the cards to finish loading.
-	for frame in range(6):
-		await get_tree().process_frame
-
-	var scrollbar: HScrollBar = carousel_scroll.get_h_scroll_bar()
-	var maximum_scroll: float = maxf(0.0, scrollbar.max_value - scrollbar.page)
-
-	if maximum_scroll <= 0.0:
-		push_warning("Weapon carousel has no scrollable width. Check the carousel card layout.")
-		return
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 	var card_step: float = carousel_card_width + 10.0
 	var viewport_width: float = carousel_scroll.size.x
+	var maximum_scroll: float = carousel_scroll.get_h_scroll_bar().max_value
 
-	# Move the winning card to the center.
+	if maximum_scroll <= 0.0:
+		push_warning("Weapon carousel has no scrollable width.")
+		return
+
 	var target_scroll: float = (
 		float(target_index) * card_step
 		- viewport_width * 0.5
 		+ carousel_card_width * 0.5
 	)
+
 	target_scroll = clampf(target_scroll, 0.0, maximum_scroll)
 
-	# Animate the scrollbar.
-
-	scrollbar.value = 0.0
-	await get_tree().process_frame
+	carousel_scroll.scroll_horizontal = 0
 
 	var tween := create_tween()
-	tween.set_trans(Tween.TRANS_CUBIC)
-	tween.set_ease(Tween.EASE_OUT)
-	tween.tween_property(scrollbar, "value", target_scroll, 4.5)
+	tween.tween_property(
+		carousel_scroll,
+		"scroll_horizontal",
+		int(target_scroll),
+		4.0
+	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	await tween.finished
 
-	# Make the result flash briefly.
 	var pulse := create_tween()
-	pulse.tween_property(summon_icon, "scale", Vector2(1.12, 1.12), 0.16)
-	pulse.tween_property(summon_icon, "scale", Vector2.ONE, 0.22)
+	pulse.tween_property(summon_icon, "scale", Vector2(1.15, 1.15), 0.15)
+	pulse.tween_property(summon_icon, "scale", Vector2.ONE, 0.2)
+
 	await pulse.finished
+
+
 
 func _show_result(result: Dictionary) -> void:
 	var rarity := str(result.get("rarity", "Common"))
@@ -644,15 +664,18 @@ func _show_result(result: Dictionary) -> void:
 	summon_icon.scale = Vector2.ONE
 	reveal.tween_property(summon_icon, "modulate", Color("#ffffff"), 0.22)
 
+
 func _open_inventory(_inventory_type: String = "Weapon") -> void:
 	var inventory_screen := WEAPON_INVENTORY_SCRIPT.new() as Control
 	ui_root.add_child(inventory_screen)
+
 
 func _select_banner(_banner_name: String = "Weapon") -> void:
 	selected_banner = "Weapon"
 	if is_instance_valid(status_label):
 		status_label.text = "Weapon banner selected."
 	_refresh()
+
 
 func _refresh() -> void:
 	if not is_instance_valid(grist_label):
@@ -664,7 +687,7 @@ func _refresh() -> void:
 		roll_button.text = "FIRST SUMMON  •  FREE"
 	else:
 		roll_button.text = "SUMMON WEAPON  •  %d GRIST" % WeaponManager.ROLL_COST
-	roll_button.disabled = is_rolling or (not WeaponManager.gacha_free_roll_available and WeaponManager.grist < WeaponManager.ROLL_COST)
+	roll_button.disabled = is_rolling
 
 	for child in inventory_list.get_children():
 		child.queue_free()
@@ -697,6 +720,7 @@ func _refresh() -> void:
 		equip_button.pressed.connect(_on_equip_pressed.bind(weapon_id))
 		row.add_child(equip_button)
 
+
 func _on_equip_pressed(weapon_id: String) -> void:
 	if WeaponManager.equip_weapon(selected_character, weapon_id):
 		status_label.text = "%s equipped." % WeaponManager.get_weapon_name(weapon_id)
@@ -707,11 +731,13 @@ func _on_equip_pressed(weapon_id: String) -> void:
 				tutorial_overlay.visible = true
 	_refresh()
 
+
 func _set_inventory_heading(value: String) -> void:
 	var inventory_layout: Node = inventory_list.get_parent().get_parent()
 	var inventory_header: Node = inventory_layout.get_child(0)
 	var title_label := inventory_header.get_child(0) as Label
 	title_label.text = value
+
 
 func _on_back_pressed() -> void:
 	queue_free()
