@@ -8,17 +8,14 @@ const GRIST_PER_ENEMY := 10
 var battle: Node
 var turn_busy := false
 
-
 func setup(battle_scene: Node) -> void:
 	battle = battle_scene
 	turn_busy = false
-
 
 func _get_board() -> Node:
 	if not is_inside_tree():
 		return null
 	return get_tree().get_first_node_in_group("battle_board")
-
 
 func attack(target_index: int = -1, use_special: bool = false) -> void:
 	if not _valid_battle():
@@ -143,7 +140,6 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 	_update_battle()
 	turn_busy = false
 
-
 func enemy_turn() -> void:
 	if not _valid_battle():
 		return
@@ -173,14 +169,14 @@ func enemy_turn() -> void:
 		if unit == null or not unit.is_alive():
 			continue
 
-		# Highlight only the enemy whose turn is currently running.
+		# Highlight the enemy taking its turn.
 		battle.set("active_enemy_index", i)
 		_set_message("%s's turn." % unit.display_name)
 		battle.call("_update_interface")
 		battle.queue_redraw()
 		await battle.get_tree().create_timer(0.65).timeout
 
-		# Re-read enemy data after the wait in case the battle state changed.
+		# Check the enemy again after the wait.
 		enemies = battle.get("enemies")
 		if i >= enemies.size():
 			continue
@@ -254,7 +250,7 @@ func enemy_turn() -> void:
 			battle.set("battle_over", true)
 			break
 
-	# End enemy phase and return the highlight to the player.
+	# Return control to the player.
 	battle.set("active_enemy_index", -1)
 	var updated_enemies: Array = battle.get("enemies")
 	battle.set("enemies", updated_enemies)
@@ -263,7 +259,7 @@ func enemy_turn() -> void:
 		battle.set("battle_over", true)
 		_set_message("Defeat! You were overwhelmed.")
 
-		# The next attempt at this stage will use a new battlefield.
+		# Generate a new map next time.
 		StageData.regenerate_stage_map(int(battle.get("stage_index")))
 	elif int(battle.call("_count_living_enemies")) == 0:
 		complete_stage()
@@ -281,12 +277,11 @@ func enemy_turn() -> void:
 	_update_battle()
 	turn_busy = false
 
-	# Do not let a dead run restore when the player enters the stage again.
+	# Clear the saved battle after a defeat.
 	if int(battle.get("player_health")) <= 0:
 		var save_component: Node = battle.get("battle_save")
 		if is_instance_valid(save_component):
 			save_component.call("delete_saved_battle")
-
 
 func move_enemy_toward_player(start: Vector2i, move_range: int, enemy_index: int) -> Vector2i:
 	var current := start
@@ -298,7 +293,6 @@ func move_enemy_toward_player(start: Vector2i, move_range: int, enemy_index: int
 		if manhattan_distance(current, battle.get("player_tile")) <= 1:
 			break
 	return current
-
 
 func complete_stage() -> void:
 	if bool(battle.get("stage_completed")):
@@ -313,10 +307,8 @@ func complete_stage() -> void:
 	if is_instance_valid(message):
 		message.text += " +%d stage-clear XP." % STAGE_CLEAR_XP
 
-
 func manhattan_distance(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x - b.x) + absi(a.y - b.y)
-
 
 func _show_hit_feedback(tile: Vector2i, damage: int, critical: bool, target_is_player: bool) -> void:
 	if not is_instance_valid(battle):
@@ -333,7 +325,6 @@ func _show_hit_feedback(tile: Vector2i, damage: int, critical: bool, target_is_p
 		Color("#ff6878") if target_is_player else Color("#fff0a6")
 	)
 
-
 func _show_weapon_effect(effect_name: String, tile: Vector2i) -> void:
 	if not is_instance_valid(battle):
 		return
@@ -341,7 +332,6 @@ func _show_weapon_effect(effect_name: String, tile: Vector2i) -> void:
 	var board: Node = battle.get("board")
 	if is_instance_valid(board) and board.has_method(effect_name):
 		board.call(effect_name, tile)
-
 
 func _show_life_steal_feedback(from_tile: Vector2i, to_tile: Vector2i, heal_amount: int) -> void:
 	if not is_instance_valid(battle):
@@ -351,7 +341,6 @@ func _show_life_steal_feedback(from_tile: Vector2i, to_tile: Vector2i, heal_amou
 	if is_instance_valid(board) and board.has_method("show_life_steal_effect"):
 		board.call("show_life_steal_effect", from_tile, to_tile, heal_amount)
 
-
 func _show_dodge_feedback(tile: Vector2i) -> void:
 	if not is_instance_valid(battle):
 		return
@@ -360,18 +349,15 @@ func _show_dodge_feedback(tile: Vector2i) -> void:
 	if is_instance_valid(board):
 		board.call("show_dodge_text", tile)
 
-
 func _update_battle() -> void:
 	battle.call("_update_interface")
 	battle.call("save_current_battle")
 	battle.queue_redraw()
 
-
 func _set_message(message: String) -> void:
 	var label: Label = battle.get("message_label")
 	if is_instance_valid(label):
 		label.text = message
-
 
 func _valid_battle() -> bool:
 	if not is_instance_valid(battle):

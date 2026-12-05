@@ -9,12 +9,10 @@ var stats_title_label: Label
 var stats_details_label: Label
 var stats_points_label: Label
 
-
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_menu()
 	visible = false
-
 
 func _build_menu() -> void:
 	var overlay := ColorRect.new()
@@ -109,30 +107,24 @@ func _build_menu() -> void:
 	close_button.pressed.connect(close_menu)
 	content.add_child(close_button)
 
-
 func configure(character_name: String, current_stats: Dictionary) -> void:
 	selected_character = character_name
 	battle_stats = current_stats.duplicate(true)
 	_refresh_menu()
 
-
 func update_battle_stats(current_stats: Dictionary) -> void:
 	battle_stats = current_stats.duplicate(true)
 	_refresh_menu()
-
 
 func open_menu() -> void:
 	_refresh_menu()
 	visible = true
 
-
 func close_menu() -> void:
 	visible = false
 
-
 func is_open() -> bool:
 	return visible
-
 
 func _refresh_menu() -> void:
 	if not is_instance_valid(stats_title_label):
@@ -170,7 +162,6 @@ func _refresh_menu() -> void:
 	stats_points_label.text = "AVAILABLE UPGRADE POINTS: %d" % int(
 		data.get("points", 0)
 	)
-
 
 func _upgrade_stat(stat_name: String) -> void:
 	if CharacterProgression.spend_point(selected_character, stat_name):

@@ -18,6 +18,7 @@ var timer = 0
 var is_dragging: bool
 var pause_menu: Control
 var gacha_menu: Control
+var ui_layer: CanvasLayer
 var menu_open: bool
 func _input(event: InputEvent) -> void:
 	$Control/Label.text=str(get_local_mouse_position())+"\\n"+str($Floor.local_to_map(get_local_mouse_position()))+"\\n"+str(occupied_slots)+'\\n'+str(state)
@@ -38,6 +39,7 @@ func _input(event: InputEvent) -> void:
 func _ready() -> void:
 	$Walls.rebuild()
 	load_furniture_info()
+	_create_ui_layer()
 	_create_pause_menu()
 	add_the_door()
 	
@@ -161,6 +163,13 @@ func add_the_door():
 	door.update_occupied_tiles()
 
 
+func _create_ui_layer() -> void:
+	ui_layer = CanvasLayer.new()
+	ui_layer.name = "ScreenUI"
+	ui_layer.layer = 10
+	add_child(ui_layer)
+
+
 func _create_pause_menu() -> void:
 	var instance: Node = PAUSE_MENU_SCENE.instantiate()
 	pause_menu = instance as Control
@@ -173,25 +182,26 @@ func _create_pause_menu() -> void:
 	pause_menu.name = "PauseMenu"
 	pause_menu.process_mode = Node.PROCESS_MODE_ALWAYS
 	pause_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_menu.offset_left = 0.0
+	pause_menu.offset_top = 0.0
+	pause_menu.offset_right = 0.0
+	pause_menu.offset_bottom = 0.0
 
-	# Add the menu above the room and player.
-	pause_menu.z_index = 100
+	# Screen UI belongs on a CanvasLayer so the Camera2D cannot move it.
+	pause_menu.z_index = 0
 	pause_menu.hide()
-	add_child(pause_menu)
+	ui_layer.add_child(pause_menu)
 
 	# Connect the buttons from the scene editor.
 	var resume_button := pause_menu.find_child("ResumeButton", true, false) as Button
 	var furniture_button := pause_menu.find_child("FurnitureButton", true, false) as Button
-	var settings_button := pause_menu.find_child("SettingsButton", true, false) as Button
+	# Settings is handled by pause_menu.gd. Do not connect a second callback here.
 	var menu_button := pause_menu.find_child("MenuButton", true, false) as Button
 	var quit_button := pause_menu.find_child("QuitButton", true, false) as Button
 
 	if resume_button != null and not resume_button.pressed.is_connected(_close_pause_menu):
 		resume_button.pressed.connect(_close_pause_menu)
 
-
-	if settings_button != null and not settings_button.pressed.is_connected(_on_settings_pressed):
-		settings_button.pressed.connect(_on_settings_pressed)
 
 	if menu_button != null and not menu_button.pressed.is_connected(_on_main_menu_pressed):
 		menu_button.pressed.connect(_on_main_menu_pressed)
@@ -234,8 +244,12 @@ func _open_gacha_menu() -> void:
 	gacha_menu.name = "GachaMenu"
 	gacha_menu.process_mode = Node.PROCESS_MODE_ALWAYS
 	gacha_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	gacha_menu.z_index = 200
-	add_child(gacha_menu)
+	gacha_menu.offset_left = 0.0
+	gacha_menu.offset_top = 0.0
+	gacha_menu.offset_right = 0.0
+	gacha_menu.offset_bottom = 0.0
+	gacha_menu.z_index = 1
+	ui_layer.add_child(gacha_menu)
 
 
 func _on_furniture_pressed() -> void:

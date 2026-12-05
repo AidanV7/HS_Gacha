@@ -1,14 +1,14 @@
 
 extends Node
 
-# Current battle scene.
+# The active battle scene.
 var battle: Node
 
-# Set the battle scene.
+# Connect the battle scene.
 func setup(battle_scene: Node) -> void:
 	battle = battle_scene
 
-# Save the battle.
+# Save the current battle.
 func save_current_battle() -> bool:
 	if not is_instance_valid(battle):
 		push_error("BattleSave is not connected to battle_scene.")
@@ -48,7 +48,7 @@ func save_current_battle() -> bool:
 		"enemies": _get_enemy_data()
 	}
 
-	# Save through the main SaveManager
+	# Send the data to SaveManager.
 	var success: bool = SaveManager.save_battle(saved_data)
 
 	if success:
@@ -56,7 +56,7 @@ func save_current_battle() -> bool:
 
 	return success
 
-# Get enemy data.
+# Get the enemy data.
 func _get_enemy_data() -> Array[Dictionary]:
 	var enemy_data: Array[Dictionary] = []
 	var battle_enemies = battle.get("enemies")
@@ -88,7 +88,7 @@ func _get_enemy_data() -> Array[Dictionary]:
 
 	return enemy_data
 
-# Load the battle save.
+# Load the saved battle.
 func load_saved_battle() -> Dictionary:
 	return SaveManager.get_battle_data()
 
@@ -105,7 +105,7 @@ func restore_saved_battle(data: Dictionary) -> void:
 		push_warning("No saved battle found.")
 		return
 
-	# Restore the saved battle values.
+	# Restore the saved values.
 	for key in data:
 		if key == "enemies" or key == "obstacles":
 			continue
@@ -141,6 +141,6 @@ func restore_saved_battle(data: Dictionary) -> void:
 
 	print("Battle data restored.")
 
-# Delete the battle save.
+# Delete the saved battle.
 func delete_saved_battle() -> void:
 	SaveManager.clear_battle_save()

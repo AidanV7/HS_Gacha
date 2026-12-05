@@ -14,7 +14,7 @@ const CHARACTER_SPRITES := {
 	"ogre": "res://combat assets/sprites/frames/ogre.tres",
 }
 
-# Set true for any sprite sheet drawn facing LEFT by default
+# Set this to true if the sprite sheet faces left.
 const LEFT_FACING_SPRITES := {
 	"imp": true,
 	"archer-kind": true,
@@ -23,7 +23,7 @@ const LEFT_FACING_SPRITES := {
 	"ogre": true,
 }
 
-# Use Vector2(0.5, 0.5) for 128x128 sheets, or Vector2(1.0, 1.0) for 64x64 (or larger-looking bosses)
+# Adjust this value to match the sprite size.
 const CHARACTER_SCALES := {
 	"john": Vector2(0.5, 0.5),
 	"rose": Vector2(0.5, 0.5),
@@ -34,7 +34,7 @@ const CHARACTER_SCALES := {
 	"ogre": Vector2(0.5, 0.5),
 }
 
-# Right-click your explosion and fireball .tres files -> Copy Path and paste them here if named differently
+# Set the paths to your effect scenes here.
 const VFX_SPRITES := {
 	"rose_explosion": "res://combat assets/sprites/frames/explosion.tres",
 	"fireball": "res://combat assets/sprites/frames/fireball.tres",
@@ -50,7 +50,7 @@ const BASILISK_PROJECTILE_CONFIG := {
 	"scale": Vector2(0.5, 0.5),
 }
 
-# Melee units (John, Imp, Ogre/Lusus Brute) do not need an entry here
+# Only add ranged units here.
 const ATTACK_EFFECTS := {
 	"rose": {
 		"type": "attack_impact",
@@ -86,10 +86,8 @@ var unit_tiles: Dictionary = {}
 var move_tweens: Dictionary = {}
 var animating_units: Dictionary = {}
 
-
 func _ready() -> void:
 	add_to_group("battle_board")
-
 
 func setup(battle_scene: Node2D) -> void:
 	battle = battle_scene
@@ -116,7 +114,6 @@ func setup(battle_scene: Node2D) -> void:
 		previous_turn_state = "%s:%d" % [str(battle.get("is_player_turn")), int(battle.get("active_enemy_index"))]
 		previous_highlight_state = get_highlight_state()
 		_sync_character_sprites()
-
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(battle):
@@ -161,7 +158,6 @@ func _process(_delta: float) -> void:
 	if needs_redraw or not move_tweens.is_empty():
 		queue_redraw()
 
-
 func get_highlight_state() -> String:
 	if not is_instance_valid(battle):
 		return ""
@@ -173,7 +169,6 @@ func get_highlight_state() -> String:
 		str(battle.get("selected_enemy_index")),
 		str(battle.get("player_moved"))
 	]
-
 
 func get_enemy_state() -> String:
 	if not is_instance_valid(battle):
@@ -204,7 +199,6 @@ func get_enemy_state() -> String:
 
 	return state
 
-
 func show_damage_number(tile: Vector2i, amount: int, is_critical: bool = false, target_is_player: bool = false) -> void:
 	var popup := Label.new()
 	popup.text = "-" + str(amount)
@@ -231,7 +225,6 @@ func show_damage_number(tile: Vector2i, amount: int, is_critical: bool = false, 
 	tween.tween_property(popup, "modulate:a", 0.0, 0.75).set_delay(0.12)
 	tween.chain().tween_callback(popup.queue_free)
 
-
 func show_hit_flash(tile: Vector2i, flash_color: Color = Color.WHITE) -> void:
 	var flash := Polygon2D.new()
 	var points := PackedVector2Array()
@@ -251,11 +244,10 @@ func show_hit_flash(tile: Vector2i, flash_color: Color = Color.WHITE) -> void:
 	tween.tween_property(flash, "color:a", 0.0, 0.22)
 	tween.chain().tween_callback(flash.queue_free)
 
-
 func show_heavy_strike_effect(tile: Vector2i) -> void:
 	var center := tile_center(tile) + Vector2(0, -20)
 
-	# Large impact ring.
+	# Draw the impact ring.
 	var ring := Polygon2D.new()
 	var points := PackedVector2Array()
 	for i in range(16):
@@ -274,7 +266,7 @@ func show_heavy_strike_effect(tile: Vector2i) -> void:
 	tween.tween_property(ring, "color:a", 0.0, 0.32)
 	tween.chain().tween_callback(ring.queue_free)
 
-	# Short impact rays around the target.
+	# Draw the impact rays.
 	for i in range(8):
 		var angle := TAU * float(i) / 8.0
 		var ray := Line2D.new()
@@ -288,7 +280,6 @@ func show_heavy_strike_effect(tile: Vector2i) -> void:
 		var ray_tween := create_tween()
 		ray_tween.tween_property(ray, "modulate:a", 0.0, 0.24)
 		ray_tween.tween_callback(ray.queue_free)
-
 
 func show_double_strike_effect(tile: Vector2i) -> void:
 	var center := tile_center(tile) + Vector2(0, -20)
@@ -308,7 +299,6 @@ func show_double_strike_effect(tile: Vector2i) -> void:
 		tween.tween_interval(float(slash_index) * 0.12)
 		tween.tween_property(slash, "modulate:a", 0.0, 0.22)
 		tween.tween_callback(slash.queue_free)
-
 
 func show_life_steal_effect(from_tile: Vector2i, to_tile: Vector2i, heal_amount: int) -> void:
 	var start := tile_center(from_tile) + Vector2(0, -22)
@@ -351,7 +341,6 @@ func show_life_steal_effect(from_tile: Vector2i, to_tile: Vector2i, heal_amount:
 		show_heal_number(to_tile, heal_amount)
 	)
 
-
 func show_heal_number(tile: Vector2i, amount: int) -> void:
 	var popup := Label.new()
 	popup.text = "+%d HP" % amount
@@ -372,7 +361,6 @@ func show_heal_number(tile: Vector2i, amount: int) -> void:
 	tween.tween_property(popup, "modulate:a", 0.0, 0.7).set_delay(0.12)
 	tween.chain().tween_callback(popup.queue_free)
 
-
 func show_dodge_text(tile: Vector2i) -> void:
 	var popup := Label.new()
 	popup.text = "DODGE!"
@@ -391,7 +379,6 @@ func show_dodge_text(tile: Vector2i) -> void:
 	tween.tween_property(popup, "position:y", popup.position.y - 32.0, 0.65)
 	tween.tween_property(popup, "modulate:a", 0.0, 0.65).set_delay(0.08)
 	tween.chain().tween_callback(popup.queue_free)
-
 
 func generate_battlefield() -> void:
 	if not is_instance_valid(battle):
@@ -464,7 +451,6 @@ func generate_battlefield() -> void:
 	_sync_character_sprites()
 	queue_redraw()
 
-
 func generate_irregular_shape() -> void:
 	var valid_tiles: Dictionary = {}
 
@@ -518,7 +504,6 @@ func generate_irregular_shape() -> void:
 
 	battle.set("valid_tiles", valid_tiles)
 
-
 func set_terrain_style() -> void:
 	var terrain := str(battle.get("terrain")).to_lower()
 
@@ -551,7 +536,6 @@ func set_terrain_style() -> void:
 
 	queue_redraw()
 
-
 func tile_center(tile: Vector2i) -> Vector2:
 	var map_columns := int(battle.get("map_columns"))
 	var map_rows := int(battle.get("map_rows"))
@@ -566,7 +550,6 @@ func tile_center(tile: Vector2i) -> Vector2:
 		float(tile.x + tile.y) * TILE_H * 0.5
 	)
 
-
 func tile_polygon(tile: Vector2i) -> PackedVector2Array:
 	var center := tile_center(tile)
 
@@ -576,7 +559,6 @@ func tile_polygon(tile: Vector2i) -> PackedVector2Array:
 		center + Vector2(0, TILE_H * 0.5),
 		center + Vector2(-TILE_W * 0.5, 0)
 	])
-
 
 func screen_to_tile(position_in_world: Vector2) -> Vector2i:
 	var map_columns := int(battle.get("map_columns"))
@@ -594,7 +576,6 @@ func screen_to_tile(position_in_world: Vector2) -> Vector2i:
 
 	return Vector2i(roundi(gx), roundi(gy))
 
-
 func _draw() -> void:
 	if not is_instance_valid(battle):
 		return
@@ -610,7 +591,6 @@ func _draw() -> void:
 	draw_action_highlights()
 	draw_obstacles()
 	draw_characters()
-
 
 func draw_board_tiles() -> void:
 	var map_columns := int(battle.get("map_columns"))
@@ -649,7 +629,6 @@ func draw_board_tiles() -> void:
 				1.0
 			)
 
-
 func draw_action_highlights() -> void:
 	if not is_instance_valid(battle):
 		return
@@ -662,7 +641,7 @@ func draw_action_highlights() -> void:
 	var player_moved := bool(battle.get("player_moved"))
 	var attack_mode_active := bool(battle.get("attack_mode"))
 
-	# Blue tiles show where the player can move.
+	# Show reachable tiles.
 	if not player_moved and (move_mode_active or not attack_mode_active):
 		var reachable: Array = battle.call("get_reachable_move_tiles")
 		for tile in reachable:
@@ -682,7 +661,7 @@ func draw_action_highlights() -> void:
 				2.0
 			)
 
-	# Red tiles show enemies that can currently be attacked.
+	# Show enemies in attack range.
 	if attack_mode_active:
 		var target_indices: Array = battle.call("get_attackable_enemy_indices")
 		var enemies: Array = battle.get("enemies")
@@ -706,7 +685,7 @@ func draw_action_highlights() -> void:
 				3.0
 			)
 
-	# A gold outline marks the currently selected enemy.
+	# Highlight the selected enemy.
 	var selected_index := int(battle.get("selected_enemy_index"))
 	if selected_index >= 0 and selected_index < battle.get("enemies").size():
 		var selected_data: Dictionary = battle.get("enemies")[selected_index]
@@ -724,7 +703,6 @@ func draw_action_highlights() -> void:
 				Color("#ffe17a"),
 				3.0
 			)
-
 
 func draw_obstacles() -> void:
 	var obstacles: Array = battle.get("obstacles")
@@ -786,7 +764,6 @@ func draw_obstacles() -> void:
 				2.0
 			)
 
-
 func draw_characters() -> void:
 	var player_tile: Vector2i = battle.get("player_tile")
 	var selected_character := str(battle.get("selected_character"))
@@ -834,7 +811,6 @@ func draw_characters() -> void:
 				not has_enemy_sprite
 			)
 
-
 func draw_character(
 	tile: Vector2i,
 	character_color: Color,
@@ -856,7 +832,6 @@ func draw_character(
 		draw_placeholder
 	)
 
-
 func draw_character_at(
 	center: Vector2,
 	character_color: Color,
@@ -877,7 +852,7 @@ func draw_character_at(
 		Color("#111019")
 	)
 
-	# Only the unit currently taking its turn gets a gold marker.
+	# Highlight the active unit.
 	if is_active:
 		draw_arc(
 			center + Vector2(0, -19),
@@ -896,7 +871,7 @@ func draw_character_at(
 
 	var top_y := -68.0 if draw_placeholder else LABEL_Y_OFFSET
 
-	# Character name above the health bar.
+	# Draw the character name.
 	draw_string(
 		ThemeDB.fallback_font,
 		center + Vector2(-45, top_y),
@@ -907,7 +882,7 @@ func draw_character_at(
 		Color.WHITE
 	)
 
-	# Health bar background.
+	# Draw the health bar background.
 	var bar_width := 46.0
 	var bar_height := 6.0
 	var bar_position := center + Vector2(-bar_width * 0.5, top_y + 14.0)
@@ -917,7 +892,7 @@ func draw_character_at(
 		Color("#17151f")
 	)
 
-	# Current health fill.
+	# Draw current health.
 	var health_ratio := 0.0
 	if maximum_hp > 0:
 		health_ratio = clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
@@ -930,7 +905,7 @@ func draw_character_at(
 		health_color
 	)
 
-	# Thin outline keeps the bar visible against different terrain.
+	# Draw the health bar outline.
 	draw_rect(
 		Rect2(bar_position, Vector2(bar_width, bar_height)),
 		Color("#090910"),
@@ -938,7 +913,7 @@ func draw_character_at(
 		1.0
 	)
 
-	# Small HP value above the bar.
+	# Draw the health value.
 	draw_string(
 		ThemeDB.fallback_font,
 		center + Vector2(-35, top_y + 11.0),
@@ -949,7 +924,6 @@ func draw_character_at(
 		Color.WHITE
 	)
 
-
 func _pick_idle_animation(frames: SpriteFrames) -> String:
 	if frames.has_animation("idle") and frames.get_frame_count("idle") > 0:
 		return "idle"
@@ -958,14 +932,12 @@ func _pick_idle_animation(frames: SpriteFrames) -> String:
 			return anim_name
 	return ""
 
-
 func _get_unit_name(target: Variant) -> String:
 	if target is String and target == "player":
 		return str(battle.get("selected_character")) if is_instance_valid(battle) else ""
 	if target is EnemyBase:
 		return target.display_name
 	return ""
-
 
 func _get_unit_sprite(target: Variant) -> AnimatedSprite2D:
 	if target is String and target == "player":
@@ -974,7 +946,6 @@ func _get_unit_sprite(target: Variant) -> AnimatedSprite2D:
 		var sprite: AnimatedSprite2D = enemy_sprites[target]
 		return sprite
 	return null
-
 
 func _get_sprite_frames(unit_name: String) -> SpriteFrames:
 	var key := unit_name.strip_edges().to_lower()
@@ -1003,7 +974,6 @@ func _get_sprite_frames(unit_name: String) -> SpriteFrames:
 	var cached: SpriteFrames = loaded_frames[path]
 	return cached
 
-
 func _create_unit_sprite(frames: SpriteFrames, unit_name: String) -> AnimatedSprite2D:
 	var sprite := AnimatedSprite2D.new()
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1011,7 +981,6 @@ func _create_unit_sprite(frames: SpriteFrames, unit_name: String) -> AnimatedSpr
 	_apply_sprite_frames(sprite, frames, unit_name)
 	sprite_container.add_child(sprite)
 	return sprite
-
 
 func _apply_sprite_frames(sprite: AnimatedSprite2D, frames: SpriteFrames, unit_name: String) -> void:
 	sprite.sprite_frames = frames
@@ -1038,7 +1007,6 @@ func _apply_sprite_frames(sprite: AnimatedSprite2D, frames: SpriteFrames, unit_n
 
 	sprite.play(anim_name)
 
-
 func _face_position(sprite: AnimatedSprite2D, unit_name: String, target_pos: Vector2) -> void:
 	if not is_instance_valid(sprite):
 		return
@@ -1051,13 +1019,11 @@ func _face_position(sprite: AnimatedSprite2D, unit_name: String, target_pos: Vec
 	)
 	sprite.flip_h = (looking_left != faces_left_by_default)
 
-
 func face_unit_toward_tile(target: Variant, look_at_tile: Vector2i) -> void:
 	var sprite := _get_unit_sprite(target)
 	if not is_instance_valid(sprite):
 		return
 	_face_position(sprite, _get_unit_name(target), tile_center(look_at_tile))
-
 
 func _start_move_tween(
 	sprite: AnimatedSprite2D,
@@ -1115,7 +1081,6 @@ func _start_move_tween(
 
 	return tween
 
-
 func move_unit_to_tile(target: Variant, new_tile: Vector2i) -> void:
 	var sprite := _get_unit_sprite(target)
 	if not is_instance_valid(sprite):
@@ -1124,7 +1089,6 @@ func move_unit_to_tile(target: Variant, new_tile: Vector2i) -> void:
 	var tween := _start_move_tween(sprite, target, new_tile)
 	if tween != null and tween.is_valid():
 		await tween.finished
-
 
 func play_unit_animation(target: Variant, anim_name: String) -> void:
 	var sprite := _get_unit_sprite(target)
@@ -1150,7 +1114,6 @@ func play_unit_animation(target: Variant, anim_name: String) -> void:
 	_sync_character_sprites()
 	queue_redraw()
 
-
 func _get_vfx_frames(vfx_key: String) -> SpriteFrames:
 	if vfx_key == "" or not VFX_SPRITES.has(vfx_key):
 		return null
@@ -1175,7 +1138,6 @@ func _get_vfx_frames(vfx_key: String) -> SpriteFrames:
 	var cached: SpriteFrames = loaded_vfx[path]
 	return cached
 
-
 func _pick_vfx_animation(frames: SpriteFrames, preferred: String = "play") -> String:
 	if frames.has_animation(preferred) and frames.get_frame_count(preferred) > 0:
 		return preferred
@@ -1184,13 +1146,11 @@ func _pick_vfx_animation(frames: SpriteFrames, preferred: String = "play") -> St
 			return anim_name
 	return ""
 
-
 func _get_unit_visual_center(target: Variant, fallback_tile: Vector2i) -> Vector2:
 	var sprite := _get_unit_sprite(target)
 	if is_instance_valid(sprite):
 		return sprite.position + sprite.offset * sprite.scale
 	return tile_center(fallback_tile) + Vector2(0.0, -20.0)
-
 
 func _is_unit_facing_left(target: Variant) -> bool:
 	var sprite := _get_unit_sprite(target)
@@ -1200,11 +1160,9 @@ func _is_unit_facing_left(target: Variant) -> bool:
 	var faces_left_default := bool(LEFT_FACING_SPRITES.get(unit_name, false))
 	return sprite.flip_h != faces_left_default
 
-
 func _get_facing_offset(target: Variant, base_offset: Vector2) -> Vector2:
 	var x_sign := -1.0 if _is_unit_facing_left(target) else 1.0
 	return Vector2(base_offset.x * x_sign, base_offset.y)
-
 
 func _spawn_vfx_sprite(frames: SpriteFrames, world_pos: Vector2, vfx_scale: Vector2) -> AnimatedSprite2D:
 	var fx := AnimatedSprite2D.new()
@@ -1215,7 +1173,6 @@ func _spawn_vfx_sprite(frames: SpriteFrames, world_pos: Vector2, vfx_scale: Vect
 	fx.sprite_frames = frames
 	vfx_container.add_child(fx)
 	return fx
-
 
 func spawn_oneshot_frames(
 	frames: SpriteFrames,
@@ -1237,7 +1194,6 @@ func spawn_oneshot_frames(
 	fx.flip_h = flip_h
 	fx.animation_finished.connect(fx.queue_free, CONNECT_ONE_SHOT)
 	fx.play(chosen_anim)
-
 
 func play_oneshot_frames(
 	frames: SpriteFrames,
@@ -1262,7 +1218,6 @@ func play_oneshot_frames(
 	if is_instance_valid(fx):
 		fx.queue_free()
 
-
 func play_oneshot_vfx(
 	vfx_key: String,
 	world_pos: Vector2,
@@ -1274,7 +1229,6 @@ func play_oneshot_vfx(
 	if frames == null:
 		return
 	await play_oneshot_frames(frames, world_pos, vfx_scale, flip_h, anim_name)
-
 
 func play_projectile_vfx(
 	vfx_key: String,
@@ -1312,7 +1266,7 @@ func play_projectile_vfx(
 	if not is_instance_valid(proj):
 		return
 
-	# Fire impact animation non-blocking so hurt plays immediately on contact
+	# Play the impact effect without waiting for it to finish.
 	if frames.has_animation("impact") and frames.get_frame_count("impact") > 0:
 		proj.rotation = 0.0
 		frames.set_animation_loop("impact", false)
@@ -1320,7 +1274,6 @@ func play_projectile_vfx(
 		proj.play("impact")
 	else:
 		proj.queue_free()
-
 
 func play_attack_sequence(
 	attacker: Variant,
@@ -1396,7 +1349,6 @@ func play_attack_sequence(
 
 		_:
 			await play_unit_animation(attacker, "attack")
-
 
 func _sync_character_sprites() -> void:
 	if not is_instance_valid(battle) or not is_instance_valid(sprite_container):
