@@ -7,10 +7,8 @@ const LususBruteScript = preload("res://scripts/enemies/lusus_brute.gd")
 
 var battle: Node
 
-
 func setup(battle_scene: Node) -> void:
 	battle = battle_scene
-
 
 func spawn_enemies() -> void:
 	if not is_instance_valid(battle):
@@ -81,7 +79,6 @@ func spawn_enemies() -> void:
 			"No enemies spawned in stage: " + str(battle.get("stage_name"))
 		)
 
-
 func create_enemy(requested_name: String) -> EnemyBase:
 	var enemy_name_lower := requested_name.to_lower()
 	var enemy_script: Script = ImpScript
@@ -122,7 +119,6 @@ func create_enemy(requested_name: String) -> EnemyBase:
 
 	return unit
 
-
 func get_enemy_pool() -> Array[String]:
 	var difficulty := int(battle.get("difficulty"))
 	var pool: Array[String] = ["Imp"]
@@ -140,7 +136,6 @@ func get_enemy_pool() -> Array[String]:
 
 	return pool
 
-
 func get_enemy_for_spawn(spawn_index: int) -> String:
 	var pool := get_enemy_pool()
 
@@ -156,7 +151,6 @@ func get_enemy_for_spawn(spawn_index: int) -> String:
 		map_rng.randi_range(0, pool.size() - 1)
 	]
 
-
 func is_enemy_at(tile: Vector2i) -> bool:
 	var enemies: Array = battle.get("enemies")
 
@@ -168,7 +162,6 @@ func is_enemy_at(tile: Vector2i) -> bool:
 			return true
 
 	return false
-
 
 func manhattan_distance(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x - b.x) + absi(a.y - b.y)

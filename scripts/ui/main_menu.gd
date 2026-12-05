@@ -135,7 +135,7 @@ func _animate_button(
 		ANIMATION_SPEED
 	)
 
-# Menu button actions.
+# Menu buttons.
 
 func _on_new_game_pressed() -> void:
 	if status_label != null:

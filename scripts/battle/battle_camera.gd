@@ -8,11 +8,9 @@ const TILE_H := 32.0
 var battle: Node2D
 var camera: Camera2D
 
-
 func setup(battle_scene: Node2D) -> void:
 	battle = battle_scene
 	_build_camera()
-
 
 func _build_camera() -> void:
 	camera = Camera2D.new()
@@ -22,7 +20,6 @@ func _build_camera() -> void:
 
 	battle.add_child(camera)
 	camera.make_current()
-
 
 func fit_camera() -> void:
 	if not is_instance_valid(camera):
@@ -53,7 +50,6 @@ func fit_camera() -> void:
 	camera.zoom = Vector2(zoom_value, zoom_value)
 	camera.position = Vector2.ZERO
 
-
 func zoom_camera(factor: float) -> void:
 	if not is_instance_valid(camera):
 		return
@@ -66,20 +62,17 @@ func zoom_camera(factor: float) -> void:
 
 	camera.zoom = Vector2(zoom_value, zoom_value)
 
-
 func pan_camera(direction: Vector2) -> void:
 	if not is_instance_valid(camera):
 		return
 
 	camera.position += direction * 40.0
 
-
 func drag_camera(relative_motion: Vector2) -> void:
 	if not is_instance_valid(camera):
 		return
 
 	camera.position -= relative_motion / camera.zoom.x
-
 
 func get_camera() -> Camera2D:
 	return camera

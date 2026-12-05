@@ -1,6 +1,6 @@
 extends Node
 
-# Add this script as an Autoload named WeaponManager.
+# Add this script as an Autoload called WeaponManager.
 
 const ROLL_COST := 50
 
@@ -73,6 +73,18 @@ var weapon_data: Dictionary = {
 		"attack": 18, "critical": 8.0, "defense": 0, "dodge": 0.0,
 		"movement": 0, "range": 1, "ability": "heavy_strike",
 		"description": "Special: Heavy Strike deals 75% extra arcane damage."
+	},
+	"john_starforged_maul": {
+		"name": "Starforged Maul", "character": "John", "rarity": "Legendary",
+		"attack": 25, "critical": 8.0, "defense": 4, "dodge": -2.0,
+		"movement": -1, "range": 0, "ability": "heavy_strike",
+		"description": "A massive weapon forged from a fallen star. Heavy Strike hits especially hard."
+	},
+	"rose_oracle_codex": {
+		"name": "Oracle Codex", "character": "Rose", "rarity": "Legendary",
+		"attack": 22, "critical": 12.0, "defense": 2, "dodge": 2.0,
+		"movement": 0, "range": 2, "ability": "double_strike",
+		"description": "A book of forbidden predictions. Double Strike can reach farther targets."
 	}
 }
 
@@ -84,19 +96,19 @@ const RARITY_CHANCES := [
 	{"rarity": "Legendary", "weight": 1}
 ]
 
-
 func _ready() -> void:
-	# SaveManager loads the selected save from the main menu.
-	# Initialize defaults only; do not read a separate global weapon save.
+	# Load the active save.
+	# Set default values without loading a separate weapon save.
 	reset_for_new_game()
 
-
 func _add_starting_weapons() -> void:
-	if not inventory.has("john_basic_hammer"):
-		inventory.append("john_basic_hammer")
-	if not inventory.has("rose_basic_wand"):
-		inventory.append("rose_basic_wand")
+	_add_weapon_to_inventory("john_basic_hammer")
+	_add_weapon_to_inventory("rose_basic_wand")
 
+# Remove duplicate weapons from the collection.
+func _add_weapon_to_inventory(weapon_id: String) -> void:
+	if weapon_data.has(weapon_id) and not inventory.has(weapon_id):
+		inventory.append(weapon_id)
 
 func add_grist(amount: int) -> void:
 	if amount <= 0:
@@ -104,14 +116,12 @@ func add_grist(amount: int) -> void:
 	grist += amount
 	_save_data()
 
-
 func spend_grist(amount: int) -> bool:
 	if amount <= 0 or grist < amount:
 		return false
 	grist -= amount
 	_save_data()
 	return true
-
 
 func roll_tutorial_weapon(character: String) -> Dictionary:
 	if character != "John" and character != "Rose":
@@ -129,10 +139,9 @@ func roll_tutorial_weapon(character: String) -> Dictionary:
 	result["id"] = guaranteed_id
 	result["success"] = true
 	result["duplicate"] = inventory.has(guaranteed_id)
-	inventory.append(guaranteed_id)
+	_add_weapon_to_inventory(guaranteed_id)
 	_save_data()
 	return result
-
 
 func roll_weapon(character: String) -> Dictionary:
 	if character != "John" and character != "Rose":
@@ -149,7 +158,7 @@ func roll_weapon(character: String) -> Dictionary:
 		if data["character"] == character and data["rarity"] == rarity:
 			possible_weapons.append(str(weapon_id))
 
-	# If no weapon exists for a rolled rarity yet, use the next available lower tier.
+	# Use the next lower rarity if this rarity has no weapons.
 	if possible_weapons.is_empty():
 		for fallback in ["Rare", "Uncommon", "Common"]:
 			for weapon_id in weapon_data.keys():
@@ -165,7 +174,7 @@ func roll_weapon(character: String) -> Dictionary:
 
 	var result_id: String = possible_weapons.pick_random()
 	var was_duplicate := inventory.has(result_id)
-	inventory.append(result_id)
+	_add_weapon_to_inventory(result_id)
 	_save_data()
 
 	var result: Dictionary = weapon_data[result_id].duplicate(true)
@@ -173,7 +182,6 @@ func roll_weapon(character: String) -> Dictionary:
 	result["success"] = true
 	result["duplicate"] = was_duplicate
 	return result
-
 
 func _roll_rarity() -> String:
 	var roll := randi_range(1, 100)
@@ -183,7 +191,6 @@ func _roll_rarity() -> String:
 		if roll <= total:
 			return str(entry["rarity"])
 	return "Common"
-
 
 func equip_weapon(character: String, weapon_id: String) -> bool:
 	if not weapon_data.has(weapon_id):
@@ -197,7 +204,6 @@ func equip_weapon(character: String, weapon_id: String) -> bool:
 	_save_data()
 	return true
 
-
 func get_equipped_weapon(character: String) -> Dictionary:
 	var weapon_id := str(equipped.get(character, ""))
 	if weapon_data.has(weapon_id):
@@ -205,7 +211,6 @@ func get_equipped_weapon(character: String) -> Dictionary:
 		data["id"] = weapon_id
 		return data
 	return {}
-
 
 func get_weapon_bonuses(character: String) -> Dictionary:
 	var weapon := get_equipped_weapon(character)
@@ -221,25 +226,30 @@ func get_weapon_bonuses(character: String) -> Dictionary:
 		"ability": str(weapon.get("ability", "none"))
 	}
 
-
 func get_inventory_for(character: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	var seen_ids: Dictionary = {}
+
 	for weapon_id in inventory:
+		if seen_ids.has(weapon_id):
+			continue
+		seen_ids[weapon_id] = true
+
 		if not weapon_data.has(weapon_id):
 			continue
+
 		var data: Dictionary = weapon_data[weapon_id]
 		if str(data["character"]) == character:
-			var item := data.duplicate(true)
+			var item: Dictionary = data.duplicate(true)
 			item["id"] = weapon_id
 			result.append(item)
-	return result
 
+	return result
 
 func get_weapon_name(weapon_id: String) -> String:
 	if weapon_data.has(weapon_id):
 		return str(weapon_data[weapon_id]["name"])
 	return "No Weapon"
-
 
 func get_save_data() -> Dictionary:
 	return {
@@ -249,7 +259,6 @@ func get_save_data() -> Dictionary:
 		"gacha_free_roll_available": gacha_free_roll_available,
 		"gacha_tutorial_completed": gacha_tutorial_completed
 	}
-
 
 func load_save_data(data: Dictionary) -> void:
 	grist = maxi(0, int(data.get("grist", 0)))
@@ -261,7 +270,7 @@ func load_save_data(data: Dictionary) -> void:
 	if saved_inventory is Array:
 		for weapon_id in saved_inventory:
 			var id := str(weapon_id)
-			if weapon_data.has(id):
+			if weapon_data.has(id) and not inventory.has(id):
 				inventory.append(id)
 
 	equipped = {
@@ -279,7 +288,6 @@ func load_save_data(data: Dictionary) -> void:
 
 	_add_starting_weapons()
 
-
 func reset_for_new_game() -> void:
 	grist = 0
 	gacha_free_roll_available = true
@@ -291,12 +299,25 @@ func reset_for_new_game() -> void:
 	}
 	_add_starting_weapons()
 
+func add_all_weapons() -> void:
+	for weapon_id in weapon_data.keys():
+		if not inventory.has(str(weapon_id)):
+			inventory.append(str(weapon_id))
+	_save_data()
+
+func reset_inventory() -> void:
+	inventory.clear()
+	equipped = {
+		"John": "john_basic_hammer",
+		"Rose": "rose_basic_wand"
+	}
+	_add_starting_weapons()
+	_save_data()
 
 func save_tutorial_progress() -> void:
 	_save_data()
 
-
 func _save_data() -> void:
-	# Weapon data is stored inside the active game's save file.
+	# Save weapon data with the active game.
 	if is_instance_valid(SaveManager):
 		SaveManager.save_weapon_data(get_save_data())

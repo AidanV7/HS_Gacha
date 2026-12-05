@@ -170,6 +170,12 @@ func load_progress() -> void:
 	save_progress()
 
 
+func unlock_all_stages() -> void:
+	unlocked_stage = TOTAL_STAGES - 1
+	save_progress()
+	print("StageData: All %d stages unlocked." % TOTAL_STAGES)
+
+
 func reset_progress() -> void:
 	unlocked_stage = 0
 	save_progress()

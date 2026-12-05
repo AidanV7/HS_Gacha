@@ -38,6 +38,13 @@ var button_scales: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Make the pause menu fill the screen.
+
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	offset_left = 0.0
+	offset_top = 0.0
+	offset_right = 0.0
+	offset_bottom = 0.0
 	add_to_group("pause_menu")
 
 	# Find the menu layout.
@@ -60,7 +67,7 @@ func _ready() -> void:
 	main_menu_button = _get_or_create_button("MenuButton", "MAIN MENU")
 	quit_button = _get_or_create_button("QuitButton", "QUIT GAME")
 
-	# Remove unused buttons.
+	# Remove buttons that are not used.
 	_remove_button_if_present("SettingsButton2")
 	_remove_button_if_present("FurnitureButton")
 	_remove_button_if_present("LevelSelectButton")
@@ -85,7 +92,7 @@ func _ready() -> void:
 		_style_button(button)
 		menu_container.add_child(button)
 
-	# Set the layout.
+	# Set up the layout.
 	menu_container.add_theme_constant_override(
 		"separation",
 		BUTTON_SEPARATION
@@ -102,7 +109,7 @@ func _ready() -> void:
 		title_label.add_theme_font_size_override("font_size", 25)
 		title_label.custom_minimum_size.y = 38
 
-	# Style the panel.
+	# Set the panel style.
 	if panel != null:
 		panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 		panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -112,7 +119,7 @@ func _ready() -> void:
 			_make_panel_style()
 		)
 
-	# Fill the screen.
+	# Make the panel fill the screen.
 	if center_container != null:
 		center_container.set_anchors_and_offsets_preset(
 			Control.PRESET_FULL_RECT
@@ -134,7 +141,7 @@ func _ready() -> void:
 
 	hide()
 
-# Create and style buttons.
+# Create the buttons.
 
 func _get_or_create_button(
 	button_name: String,
@@ -311,7 +318,6 @@ func _animate_button(
 
 # Pause menu controls.
 
-
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -324,7 +330,6 @@ func _input(event: InputEvent) -> void:
 				close_menu()
 
 			get_viewport().set_input_as_handled()
-
 
 func open_menu() -> void:
 	show()
@@ -377,11 +382,23 @@ func _on_settings_pressed() -> void:
 		settings_panel.queue_free()
 
 	settings_center = CenterContainer.new()
+	settings_center.name = "SettingsOverlay"
 	settings_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_center.offset_left = 0.0
+	settings_center.offset_top = 0.0
+	settings_center.offset_right = 0.0
+	settings_center.offset_bottom = 0.0
+	settings_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	settings_center.process_mode = Node.PROCESS_MODE_ALWAYS
+	settings_center.mouse_filter = Control.MOUSE_FILTER_STOP
+	settings_center.z_index = 100
 	add_child(settings_center)
 
 	settings_panel = SettingsPanelScript.new()
+	settings_panel.custom_minimum_size = Vector2(520, 590)
+	settings_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	settings_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	settings_panel.closed.connect(_close_settings)
 	settings_center.add_child(settings_panel)
 	menu_container.hide()

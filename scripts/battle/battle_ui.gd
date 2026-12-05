@@ -19,11 +19,9 @@ var stats_button: Button
 
 var stats_menu: Control
 
-
 func setup(battle_scene: Node2D) -> void:
 	battle = battle_scene
 	_build_interface()
-
 
 func _build_interface() -> void:
 	ui_layer = CanvasLayer.new()
@@ -89,7 +87,6 @@ func _build_interface() -> void:
 
 	stats_menu.stats_changed.connect(battle._on_stats_changed)
 
-
 func _make_button(
 	button_text: String,
 	parent: Node,
@@ -101,7 +98,6 @@ func _make_button(
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
-
 
 func update_interface() -> void:
 	if not is_instance_valid(battle):
@@ -142,11 +138,9 @@ func update_interface() -> void:
 	end_turn_button.disabled = battle.battle_over
 	stats_button.disabled = false
 
-
 func set_message(message: String) -> void:
 	if is_instance_valid(message_label):
 		message_label.text = message
-
 
 func configure_stats_menu() -> void:
 	if is_instance_valid(stats_menu):
@@ -155,22 +149,18 @@ func configure_stats_menu() -> void:
 			battle._get_stats_menu_data()
 		)
 
-
 func update_stats_menu() -> void:
 	if is_instance_valid(stats_menu):
 		stats_menu.update_battle_stats(
 			battle._get_stats_menu_data()
 		)
 
-
 func is_stats_menu_open() -> bool:
 	return is_instance_valid(stats_menu) and stats_menu.is_open()
-
 
 func open_stats_menu() -> void:
 	if is_instance_valid(stats_menu):
 		stats_menu.open_menu()
-
 
 func close_stats_menu() -> void:
 	if is_instance_valid(stats_menu):

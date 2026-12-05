@@ -93,8 +93,11 @@ var stats_button: Button
 var stats_menu: Control
 var pause_menu: Control
 
-# First battle tutorial
+# Tutorial.
 const BATTLE_TUTORIAL_SAVE_PATH := "user://battle_tutorial.cfg"
+const FIRST_BATTLE_ENEMY_COUNT: int = 2
+const FIRST_BATTLE_ENEMY_HEALTH: int = 40
+const FIRST_BATTLE_ENEMY_DAMAGE: int = 5
 var tutorial_panel: PanelContainer
 var tutorial_title: Label
 var tutorial_text: Label
@@ -110,7 +113,6 @@ var obstacle_color := Color("#2c2734")
 
 var setup_complete := false
 var stage_was_selected := false
-
 
 func _ready() -> void:
 	_create_pause_menu()
@@ -135,7 +137,6 @@ func _ready() -> void:
 	setup_complete = true
 	queue_redraw()
 
-
 func _create_components() -> void:
 	board = BattleBoardScript.new()
 	board.name = "BattleBoard"
@@ -158,7 +159,6 @@ func _create_components() -> void:
 	battle_save.setup(self)
 
 
-
 func _create_pause_menu() -> void:
 	if pause_menu_scene == null:
 		push_error("Pause menu scene is not assigned in the Inspector.")
@@ -175,8 +175,7 @@ func _create_pause_menu() -> void:
 	pause_layer.add_child(pause_menu)
 	pause_menu.hide()
 
-
-# Camera
+# Camera.
 
 func _build_camera() -> void:
 	camera = Camera2D.new()
@@ -186,7 +185,6 @@ func _build_camera() -> void:
 
 	add_child(camera)
 	camera.make_current()
-
 
 func fit_camera() -> void:
 	if not is_instance_valid(camera):
@@ -198,7 +196,7 @@ func fit_camera() -> void:
 	var board_height := float(map_columns + map_rows) * 16.0
 
 	var available_width := maxf(320.0, view.x - 80.0)
-	var available_height := maxf(240.0, view.y - 220.0)
+	var available_height := maxf(240.0, view.y - 340.0)
 
 	var zoom_x := available_width / board_width
 	var zoom_y := available_height / board_height
@@ -206,12 +204,11 @@ func fit_camera() -> void:
 	var zoom_value := clampf(
 		minf(zoom_x, zoom_y),
 		0.25,
-		1.0
+		0.72
 	)
 
 	camera.zoom = Vector2(zoom_value, zoom_value)
 	camera.position = Vector2.ZERO
-
 
 func zoom_camera(factor: float) -> void:
 	if not is_instance_valid(camera):
@@ -225,8 +222,7 @@ func zoom_camera(factor: float) -> void:
 
 	camera.zoom = Vector2(zoom_value, zoom_value)
 
-
-# Stage setup
+# Stage setup.
 
 func setup_stage(selected_stage: Variant) -> void:
 	if not selected_stage is Dictionary:
@@ -274,6 +270,15 @@ func setup_stage(selected_stage: Variant) -> void:
 
 	is_boss_stage = bool(selected_stage.get("is_boss", false))
 
+	# First Blood always uses two weak Imps.
+	var is_first_battle: bool = stage_name.to_upper() == "FIRST BLOOD"
+	if is_first_battle:
+		enemy_name = "Imp"
+		enemy_count = FIRST_BATTLE_ENEMY_COUNT
+		obstacle_density = 0.0
+		is_boss_stage = false
+		difficulty = 1
+
 	stage_completed = false
 	player_tile = Vector2i(2, 2)
 
@@ -293,11 +298,35 @@ func setup_stage(selected_stage: Variant) -> void:
 	if is_instance_valid(board):
 		set_terrain_style()
 		generate_battlefield()
+		if is_first_battle:
+			_apply_first_battle_setup()
 		update_interface()
 		fit_camera()
 		queue_redraw()
 		call_deferred("_start_battle_tutorial_if_needed")
 
+func _apply_first_battle_setup() -> void:
+	# Clear the obstacles.
+	obstacles.clear()
+	obstacle_styles.clear()
+
+	# Keep only two enemies.
+	while enemies.size() > FIRST_BATTLE_ENEMY_COUNT:
+		var extra_enemy: Dictionary = enemies.pop_back()
+		# Enemy scripts are RefCounted, so remove them from the array.
+
+	# Set the tutorial enemy stats.
+	for enemy_data in enemies:
+		var unit := enemy_data.get("unit") as EnemyBase
+		if unit == null:
+			continue
+		unit.max_health = FIRST_BATTLE_ENEMY_HEALTH
+		unit.health = FIRST_BATTLE_ENEMY_HEALTH
+		unit.attack_damage = FIRST_BATTLE_ENEMY_DAMAGE
+
+	# Update the enemy count.
+	enemy_count = enemies.size()
+	queue_redraw()
 
 func setup_character(character_name: String) -> void:
 	if character_name != "John" and character_name != "Rose":
@@ -316,8 +345,7 @@ func setup_character(character_name: String) -> void:
 
 	update_interface()
 
-
-# Character stats and experience
+# Character stats and XP.
 
 func apply_character_stats(heal_to_full: bool = false) -> void:
 	var data: Dictionary = CharacterProgression.get_character_data(
@@ -353,7 +381,7 @@ func apply_character_stats(heal_to_full: bool = false) -> void:
 	if selected_character == "Rose":
 		player_attack_range = maxi(player_attack_range, 3)
 
-	# Apply bonuses from the currently equipped weapon.
+	# Apply the equipped weapon bonuses.
 	var weapon_bonuses: Dictionary = WeaponManager.get_weapon_bonuses(
 		selected_character
 	)
@@ -374,6 +402,9 @@ func apply_character_stats(heal_to_full: bool = false) -> void:
 		weapon_bonuses.get("ability", "none")
 	)
 
+	player_dodge_chance = clampf(player_dodge_chance, 0.0, 75.0)
+	player_critical_chance = clampf(player_critical_chance, 0.0, 75.0)
+
 	if heal_to_full:
 		player_health = player_max_health
 	else:
@@ -382,7 +413,6 @@ func apply_character_stats(heal_to_full: bool = false) -> void:
 			0,
 			player_max_health
 		)
-
 
 func get_stats_menu_data() -> Dictionary:
 	return {
@@ -394,7 +424,6 @@ func get_stats_menu_data() -> Dictionary:
 		"movement": player_move_range,
 		"defense": player_defense
 	}
-
 
 func award_character_xp(amount: int) -> void:
 	if amount <= 0:
@@ -427,7 +456,6 @@ func award_character_xp(amount: int) -> void:
 			get_stats_menu_data()
 		)
 
-
 func on_stats_changed() -> void:
 	apply_character_stats(false)
 	update_interface()
@@ -438,22 +466,18 @@ func on_stats_changed() -> void:
 			get_stats_menu_data()
 		)
 
-
-# Battlefield
+# Battlefield.
 
 func set_terrain_style() -> void:
 	if is_instance_valid(board):
 		board.set_terrain_style()
 
-
 func generate_battlefield() -> void:
 	if is_instance_valid(board):
 		board.generate_battlefield()
 
-
 func is_inside_board(tile: Vector2i) -> bool:
 	return valid_tiles.has(tile)
-
 
 func is_enemy_at(tile: Vector2i) -> bool:
 	for enemy in enemies:
@@ -468,7 +492,6 @@ func is_enemy_at(tile: Vector2i) -> bool:
 
 	return false
 
-
 func get_enemy_color(unit: EnemyBase) -> Color:
 	if unit is ArcherScript:
 		return Color("#e6c15a")
@@ -481,8 +504,7 @@ func get_enemy_color(unit: EnemyBase) -> Color:
 
 	return Color("#e86a78")
 
-
-# Movement and pathfinding
+# Movement.
 
 func get_directions() -> Array[Vector2i]:
 	return [
@@ -492,10 +514,8 @@ func get_directions() -> Array[Vector2i]:
 		Vector2i(0, -1)
 	]
 
-
 func manhattan_distance(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x - b.x) + absi(a.y - b.y)
-
 
 func find_path(
 	start: Vector2i,
@@ -531,7 +551,6 @@ func find_path(
 			frontier.append(next)
 
 	return []
-
 
 func find_enemy_path(
 	start: Vector2i,
@@ -588,7 +607,6 @@ func find_enemy_path(
 
 	return []
 
-
 func get_reachable_move_tiles() -> Array[Vector2i]:
 	var reachable: Array[Vector2i] = []
 
@@ -611,7 +629,6 @@ func get_reachable_move_tiles() -> Array[Vector2i]:
 
 	return reachable
 
-
 func get_attackable_enemy_indices() -> Array[int]:
 	var targets: Array[int] = []
 
@@ -627,7 +644,6 @@ func get_attackable_enemy_indices() -> Array[int]:
 			targets.append(i)
 
 	return targets
-
 
 func on_move_pressed() -> void:
 	if battle_over or not is_player_turn:
@@ -646,7 +662,6 @@ func on_move_pressed() -> void:
 		"Click a tile within %d spaces to move."
 		% player_move_range
 	)
-
 
 func try_move_player(destination: Vector2i) -> void:
 	if battle_over or not is_player_turn or destination == player_tile:
@@ -692,8 +707,7 @@ func try_move_player(destination: Vector2i) -> void:
 	save_current_battle()
 	queue_redraw()
 
-
-# Combat
+# Combat.
 
 func get_adjacent_enemy_index() -> int:
 	var best := -1
@@ -719,7 +733,6 @@ func get_adjacent_enemy_index() -> int:
 
 	return best
 
-
 func get_enemy_index_at_tile(tile: Vector2i) -> int:
 	for i in range(enemies.size()):
 		var enemy_data: Dictionary = enemies[i]
@@ -729,7 +742,6 @@ func get_enemy_index_at_tile(tile: Vector2i) -> int:
 			return i
 
 	return -1
-
 
 func attack() -> void:
 	if battle_over or player_attacked:
@@ -744,7 +756,6 @@ func attack() -> void:
 	selected_enemy_index = -1
 	message_label.text = "Click an enemy highlighted in red to attack."
 	queue_redraw()
-
 
 func start_weapon_ability() -> void:
 	if battle_over or not is_player_turn:
@@ -773,7 +784,6 @@ func start_weapon_ability() -> void:
 	message_label.text = "Choose an enemy for %s." % get_weapon_ability_name()
 	queue_redraw()
 
-
 func get_weapon_ability_name() -> String:
 	match player_weapon_ability:
 		"heavy_strike":
@@ -785,10 +795,8 @@ func get_weapon_ability_name() -> String:
 		_:
 			return "Weapon Ability"
 
-
 func enemy_turn() -> void:
 	combat.enemy_turn()
-
 
 func count_living_enemies() -> int:
 	var count := 0
@@ -801,10 +809,8 @@ func count_living_enemies() -> int:
 
 	return count
 
-
 func complete_stage() -> void:
 	combat.complete_stage()
-
 
 func move_enemy_toward_player(
 	start: Vector2i,
@@ -817,8 +823,7 @@ func move_enemy_toward_player(
 		enemy_index
 	)
 
-
-# User interface
+# UI.
 
 func build_interface() -> void:
 	ui_layer = CanvasLayer.new()
@@ -835,13 +840,13 @@ func build_interface() -> void:
 	top.offset_left = 16
 	top.offset_right = -16
 	top.offset_top = 10
-	top.offset_bottom = 90
+	top.offset_bottom = 118
 	top.add_theme_constant_override("separation", 2)
 	root.add_child(top)
 
 	title_label = Label.new()
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override("font_size", 24)
+	title_label.add_theme_font_size_override("font_size", 22)
 	top.add_child(title_label)
 
 	info_label = Label.new()
@@ -850,12 +855,12 @@ func build_interface() -> void:
 
 	turn_label = Label.new()
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	turn_label.add_theme_font_size_override("font_size", 18)
+	turn_label.add_theme_font_size_override("font_size", 16)
 	top.add_child(turn_label)
 
 	action_status_label = Label.new()
 	action_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	action_status_label.add_theme_font_size_override("font_size", 13)
+	action_status_label.add_theme_font_size_override("font_size", 12)
 	action_status_label.add_theme_color_override("font_color", Color("#aeb6c4"))
 	top.add_child(action_status_label)
 
@@ -908,7 +913,7 @@ func build_interface() -> void:
 		toggle_stats_panel
 	)
 
-	# Weapon ability panel on the right side of the screen.
+	# Show the weapon ability panel.
 	special_panel = PanelContainer.new()
 	special_panel.name = "WeaponAbilityPanel"
 	special_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
@@ -952,7 +957,6 @@ func build_interface() -> void:
 	special_button.add_theme_font_size_override("font_size", 14)
 	style_special_button(special_button)
 
-
 	_build_battle_tutorial_ui()
 
 	stats_menu = StatsMenuScript.new()
@@ -965,7 +969,6 @@ func build_interface() -> void:
 	)
 
 	stats_menu.stats_changed.connect(on_stats_changed)
-
 
 func make_button(
 	label_text: String,
@@ -1013,7 +1016,6 @@ func make_button(
 
 	return button
 
-
 func style_special_button(button: Button) -> void:
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color("#7652a8")
@@ -1042,7 +1044,6 @@ func style_special_button(button: Button) -> void:
 	button.add_theme_color_override("font_pressed_color", Color("#e6d5ff"))
 	button.add_theme_color_override("font_disabled_color", Color("#8b8198"))
 
-
 func toggle_stats_panel() -> void:
 	if not is_instance_valid(stats_menu):
 		return
@@ -1051,7 +1052,6 @@ func toggle_stats_panel() -> void:
 		stats_menu.close_menu()
 	else:
 		stats_menu.open_menu()
-
 
 func update_interface() -> void:
 	if not is_instance_valid(title_label):
@@ -1129,8 +1129,7 @@ func update_interface() -> void:
 
 	queue_redraw()
 
-
-# First battle tutorial
+# Tutorial.
 
 func _battle_tutorial_is_complete() -> bool:
 	var config := ConfigFile.new()
@@ -1141,7 +1140,6 @@ func _battle_tutorial_is_complete() -> bool:
 
 	return bool(config.get_value("tutorial", "battle_completed", false))
 
-
 func _save_battle_tutorial_complete() -> void:
 	var config := ConfigFile.new()
 	config.set_value("tutorial", "battle_completed", true)
@@ -1149,7 +1147,6 @@ func _save_battle_tutorial_complete() -> void:
 
 	if error != OK:
 		push_warning("Could not save battle tutorial progress.")
-
 
 func _start_battle_tutorial_if_needed() -> void:
 	if not stage_was_selected or battle_over:
@@ -1162,7 +1159,6 @@ func _start_battle_tutorial_if_needed() -> void:
 	tutorial_step = 0
 	_update_battle_tutorial()
 
-
 func _build_battle_tutorial_ui() -> void:
 	var root := ui_layer.get_child(0) as Control
 	if not is_instance_valid(root):
@@ -1170,8 +1166,7 @@ func _build_battle_tutorial_ui() -> void:
 
 	tutorial_panel = PanelContainer.new()
 	tutorial_panel.name = "BattleTutorialPanel"
-	# Keep the tutorial card to the left of the battlefield so it never
-	# covers the tiles the player needs to click.
+	# Place the tutorial panel beside the battlefield.
 	tutorial_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	tutorial_panel.offset_left = 18
 	tutorial_panel.offset_right = 358
@@ -1213,7 +1208,6 @@ func _build_battle_tutorial_ui() -> void:
 	tutorial_next_button.custom_minimum_size = Vector2(150, 38)
 	tutorial_next_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
-
 func _update_battle_tutorial() -> void:
 	if not tutorial_active or not is_instance_valid(tutorial_panel):
 		return
@@ -1224,7 +1218,7 @@ func _update_battle_tutorial() -> void:
 	match tutorial_step:
 		0:
 			tutorial_title.text = "BATTLE BASICS"
-			tutorial_text.text = "This is the battlefield. You can move once and make one attack on your turn. We'll go through each action now."
+			tutorial_text.text = "Welcome to First Blood. Two weak Imps are ahead. You can move once and make one attack each turn. We will go through the basics now."
 			tutorial_next_button.text = "START"
 			tutorial_next_button.visible = true
 		1:
@@ -1245,10 +1239,9 @@ func _update_battle_tutorial() -> void:
 			tutorial_text.text = "Your weapon has %s. Press its purple ability button, then select an enemy in range. You can use this special once per battle." % get_weapon_ability_name()
 		5:
 			tutorial_title.text = "BATTLE TUTORIAL COMPLETE"
-			tutorial_text.text = "That's the combat loop. Defeated enemies drop 10 Grist each. Use Grist at your home base and return to the weapon terminal to collect more equipment."
+			tutorial_text.text = "That's the combat loop. Defeated enemies drop 10 Grist each. Use Grist at your home base and return to the weapon terminal to collect more weapons."
 			tutorial_next_button.text = "FINISH"
 			tutorial_next_button.visible = true
-
 
 func _on_battle_tutorial_button_pressed() -> void:
 	if not tutorial_active:
@@ -1259,7 +1252,6 @@ func _on_battle_tutorial_button_pressed() -> void:
 		_update_battle_tutorial()
 	elif tutorial_step == 5:
 		_finish_battle_tutorial()
-
 
 func _tutorial_action_completed(action: String) -> void:
 	if not tutorial_active:
@@ -1276,7 +1268,10 @@ func _tutorial_action_completed(action: String) -> void:
 				_update_battle_tutorial()
 		"end_turn":
 			if tutorial_step == 3:
-				tutorial_step = 4
+				if player_weapon_ability == "none" or player_weapon_ability.is_empty():
+					tutorial_step = 5
+				else:
+					tutorial_step = 4
 				_update_battle_tutorial()
 		"special":
 			if tutorial_step == 4:
@@ -1287,16 +1282,18 @@ func _tutorial_action_completed(action: String) -> void:
 				tutorial_step = 5
 				_update_battle_tutorial()
 
-
 func _finish_battle_tutorial() -> void:
 	tutorial_active = false
 	tutorial_panel.visible = false
 	_save_battle_tutorial_complete()
 
-
-# Input
+# Input.
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+		# Leave F1 for the dev menu.
+		return
+
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_camera(1.12)
@@ -1322,7 +1319,6 @@ func _input(event: InputEvent) -> void:
 		elif event.keycode == KEY_R:
 			fit_camera()
 
-
 		elif event.keycode in [
 			KEY_LEFT,
 			KEY_RIGHT,
@@ -1340,7 +1336,6 @@ func _input(event: InputEvent) -> void:
 				) * 40.0
 			)
 
-
 func _unhandled_input(event: InputEvent) -> void:
 	if not (
 		event is InputEventMouseButton
@@ -1355,7 +1350,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var screen_pos := get_viewport().get_mouse_position()
 	var screen_height := get_viewport_rect().size.y
 
-	if screen_pos.y <= 90.0 or screen_pos.y >= screen_height - 115.0:
+	if screen_pos.y <= 125.0 or screen_pos.y >= screen_height - 115.0:
 		return
 
 	var tile: Vector2i = board.screen_to_tile(
@@ -1410,18 +1405,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		queue_redraw()
 
-
-# Saving and loading
+# Saving and loading.
 
 func save_current_battle() -> void:
 	if is_instance_valid(battle_save):
 		battle_save.save_current_battle()
 
-
 func restore_saved_battle(data: Dictionary) -> void:
 	if is_instance_valid(battle_save):
 		battle_save.restore_saved_battle(data)
-
 
 func return_to_stages() -> void:
 	save_current_battle()
@@ -1430,44 +1422,34 @@ func return_to_stages() -> void:
 		"res://scenes/stage_select.tscn"
 	)
 
-
-# Compatibility functions
+# Compatibility functions.
 
 func _apply_character_stats(heal_to_full: bool = false) -> void:
 	apply_character_stats(heal_to_full)
 
-
 func _get_stats_menu_data() -> Dictionary:
 	return get_stats_menu_data()
-
 
 func _update_interface() -> void:
 	update_interface()
 
-
 func _fit_camera() -> void:
 	fit_camera()
-
 
 func _set_terrain_style() -> void:
 	set_terrain_style()
 
-
 func _generate_battlefield() -> void:
 	generate_battlefield()
-
 
 func _is_inside_board(tile: Vector2i) -> bool:
 	return is_inside_board(tile)
 
-
 func _is_enemy_at(tile: Vector2i) -> bool:
 	return is_enemy_at(tile)
 
-
 func _get_adjacent_enemy_index() -> int:
 	return get_adjacent_enemy_index()
-
 
 func _find_enemy_path(
 	start: Vector2i,
@@ -1476,22 +1458,17 @@ func _find_enemy_path(
 ) -> Array[Vector2i]:
 	return find_enemy_path(start, goal, enemy_index)
 
-
 func _count_living_enemies() -> int:
 	return count_living_enemies()
-
 
 func _award_character_xp(amount: int) -> void:
 	award_character_xp(amount)
 
-
 func _create_enemy(requested_name: String) -> EnemyBase:
 	return enemy_manager.call("_create_enemy", requested_name)
 
-
 func _get_enemy_color(unit: EnemyBase) -> Color:
 	return get_enemy_color(unit)
-
 
 func _move_enemy_toward_player(
 	start: Vector2i,
@@ -1500,46 +1477,35 @@ func _move_enemy_toward_player(
 ) -> Vector2i:
 	return move_enemy_toward_player(start, move_range, enemy_index)
 
-
 func _complete_stage() -> void:
 	complete_stage()
-
 
 func _attack() -> void:
 	attack()
 
-
 func _enemy_turn() -> void:
 	enemy_turn()
-
 
 func _on_move_pressed() -> void:
 	on_move_pressed()
 
-
 func _try_move_player(destination: Vector2i) -> void:
 	try_move_player(destination)
-
 
 func _return_to_stages() -> void:
 	return_to_stages()
 
-
 func _toggle_stats_panel() -> void:
 	toggle_stats_panel()
-
 
 func _on_stats_changed() -> void:
 	on_stats_changed()
 
-
 func _manhattan_distance(a: Vector2i, b: Vector2i) -> int:
 	return manhattan_distance(a, b)
 
-
 func _get_directions() -> Array[Vector2i]:
 	return get_directions()
-
 
 func _find_path(
 	start: Vector2i,
@@ -1547,14 +1513,11 @@ func _find_path(
 ) -> Array[Vector2i]:
 	return find_path(start, goal)
 
-
 func _screen_to_tile(position: Vector2) -> Vector2i:
 	return board.screen_to_tile(position)
 
-
 func _zoom_camera(factor: float) -> void:
 	zoom_camera(factor)
-
 
 func _draw() -> void:
 	pass
