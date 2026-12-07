@@ -78,6 +78,8 @@ var ui_layer: CanvasLayer
 
 var title_label: Label
 var info_label: Label
+var player_hp_bar: ProgressBar
+var hp_warning_label: Label
 var turn_label: Label
 var action_status_label: Label
 var message_label: Label
@@ -92,6 +94,15 @@ var stats_button: Button
 
 var stats_menu: Control
 var pause_menu: Control
+
+var enemy_panel: PanelContainer
+var enemy_name_label: Label
+var enemy_health_label: Label
+var enemy_hp_bar: ProgressBar
+var player_portrait_label: Label
+var player_name_label: Label
+var player_health_text: Label
+var player_level_label: Label
 
 # First battle tutorial
 var tutorial_panel: PanelContainer
@@ -198,7 +209,7 @@ func fit_camera() -> void:
 	var board_height := float(map_columns + map_rows) * 16.0
 
 	var available_width := maxf(320.0, view.x - 80.0)
-	var available_height := maxf(240.0, view.y - 220.0)
+	var available_height := maxf(240.0, view.y - 165.0)
 
 	var zoom_x := available_width / board_width
 	var zoom_y := available_height / board_height
@@ -281,6 +292,12 @@ func setup_stage(selected_stage: Variant) -> void:
 		enemy_count = 2
 		obstacle_density = 0.0
 		is_boss_stage = false
+
+	
+	# Every stage uses its zone's soundtrack, including the fourth stage.
+	# Zone 1 = stages 1-4, Zone 2 = stages 5-8, and so on.
+	var zone_number := clampi(int(stage_index / 4) + 1, 1, 5)
+	MusicManager.play_zone_music(zone_number)
 
 	stage_completed = false
 	player_tile = Vector2i(2, 2)
@@ -843,140 +860,225 @@ func build_interface() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_layer.add_child(root)
 
-	var top := VBoxContainer.new()
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 16
-	top.offset_right = -16
-	top.offset_top = 10
-	top.offset_bottom = 90
-	top.add_theme_constant_override("separation", 2)
-	root.add_child(top)
+	# Compact stage header.
+	var top_panel := PanelContainer.new()
+	top_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_panel.offset_left = 18
+	top_panel.offset_right = -18
+	top_panel.offset_top = 10
+	top_panel.offset_bottom = 62
+	var top_style := StyleBoxFlat.new()
+	top_style.bg_color = Color("#17191d")
+	top_style.border_color = Color("#9b7948")
+	top_style.set_border_width_all(1)
+	top_style.set_corner_radius_all(4)
+	top_style.content_margin_left = 14
+	top_style.content_margin_right = 14
+	top_style.content_margin_top = 4
+	top_style.content_margin_bottom = 4
+	top_panel.add_theme_stylebox_override("panel", top_style)
+	top_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top_panel)
+
+	var top_row := HBoxContainer.new()
+	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_row.add_theme_constant_override("separation", 22)
+	top_panel.add_child(top_row)
 
 	title_label = Label.new()
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override("font_size", 24)
-	top.add_child(title_label)
-
-	info_label = Label.new()
-	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top.add_child(info_label)
+	title_label.add_theme_font_size_override("font_size", 17)
+	title_label.add_theme_color_override("font_color", Color("#e5c58b"))
+	top_row.add_child(title_label)
 
 	turn_label = Label.new()
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	turn_label.add_theme_font_size_override("font_size", 18)
-	top.add_child(turn_label)
+	turn_label.add_theme_font_size_override("font_size", 14)
+	top_row.add_child(turn_label)
 
-	action_status_label = Label.new()
-	action_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	action_status_label.add_theme_font_size_override("font_size", 13)
-	action_status_label.add_theme_color_override("font_color", Color("#aeb6c4"))
-	top.add_child(action_status_label)
+	# Character panel on the left.
+	var player_panel := PanelContainer.new()
+	player_panel.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	player_panel.offset_left = 18
+	player_panel.offset_right = 224
+	player_panel.offset_top = -104
+	player_panel.offset_bottom = 104
+	var player_style := StyleBoxFlat.new()
+	player_style.bg_color = Color("#1b1c20")
+	player_style.border_color = Color("#9b7948")
+	player_style.set_border_width_all(1)
+	player_style.set_corner_radius_all(4)
+	player_style.content_margin_left = 10
+	player_style.content_margin_right = 10
+	player_style.content_margin_top = 10
+	player_style.content_margin_bottom = 10
+	player_panel.add_theme_stylebox_override("panel", player_style)
+	player_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(player_panel)
 
-	var bottom := VBoxContainer.new()
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_left = 12
-	bottom.offset_right = -12
-	bottom.offset_top = -108
-	bottom.offset_bottom = -10
-	bottom.add_theme_constant_override("separation", 5)
-	root.add_child(bottom)
+	var player_layout := VBoxContainer.new()
+	player_layout.add_theme_constant_override("separation", 7)
+	player_panel.add_child(player_layout)
+
+	player_name_label = Label.new()
+	player_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	player_name_label.add_theme_font_size_override("font_size", 15)
+	player_name_label.add_theme_color_override("font_color", Color("#e5c58b"))
+	player_layout.add_child(player_name_label)
+
+	player_level_label = Label.new()
+	player_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	player_level_label.add_theme_font_size_override("font_size", 11)
+	player_level_label.add_theme_color_override("font_color", Color("#b8b1a4"))
+	player_layout.add_child(player_level_label)
+
+	player_hp_bar = ProgressBar.new()
+	player_hp_bar.custom_minimum_size = Vector2(0, 14)
+	player_hp_bar.show_percentage = false
+	var hp_bg := StyleBoxFlat.new()
+	hp_bg.bg_color = Color("#302329")
+	player_hp_bar.add_theme_stylebox_override("background", hp_bg)
+	var hp_fill := StyleBoxFlat.new()
+	hp_fill.bg_color = Color("#6d9b65")
+	player_hp_bar.add_theme_stylebox_override("fill", hp_fill)
+	player_layout.add_child(player_hp_bar)
+
+	player_health_text = Label.new()
+	player_health_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	player_health_text.add_theme_font_size_override("font_size", 11)
+	player_health_text.add_theme_color_override("font_color", Color("#e6e0d5"))
+	player_layout.add_child(player_health_text)
+
+	hp_warning_label = Label.new()
+	hp_warning_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_warning_label.add_theme_font_size_override("font_size", 10)
+	hp_warning_label.add_theme_color_override("font_color", Color("#e56b62"))
+	hp_warning_label.visible = false
+	player_layout.add_child(hp_warning_label)
+
+	info_label = Label.new()
+	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_label.add_theme_font_size_override("font_size", 11)
+	info_label.add_theme_color_override("font_color", Color("#b8b1a4"))
+	player_layout.add_child(info_label)
+
+	# Selected enemy panel on the right.
+	enemy_panel = PanelContainer.new()
+	enemy_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	enemy_panel.offset_left = -224
+	enemy_panel.offset_right = -18
+	enemy_panel.offset_top = -82
+	enemy_panel.offset_bottom = 82
+	var enemy_style := StyleBoxFlat.new()
+	enemy_style.bg_color = Color("#1b1c20")
+	enemy_style.border_color = Color("#8b514b")
+	enemy_style.set_border_width_all(1)
+	enemy_style.set_corner_radius_all(4)
+	enemy_style.content_margin_left = 10
+	enemy_style.content_margin_right = 10
+	enemy_style.content_margin_top = 10
+	enemy_style.content_margin_bottom = 10
+	enemy_panel.add_theme_stylebox_override("panel", enemy_style)
+	enemy_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(enemy_panel)
+
+	var enemy_layout := VBoxContainer.new()
+	enemy_layout.add_theme_constant_override("separation", 8)
+	enemy_panel.add_child(enemy_layout)
+
+	var enemy_heading := Label.new()
+	enemy_heading.text = "TARGET"
+	enemy_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	enemy_heading.add_theme_font_size_override("font_size", 10)
+	enemy_heading.add_theme_color_override("font_color", Color("#c58a75"))
+	enemy_layout.add_child(enemy_heading)
+
+	enemy_name_label = Label.new()
+	enemy_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	enemy_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	enemy_name_label.add_theme_font_size_override("font_size", 15)
+	enemy_name_label.add_theme_color_override("font_color", Color("#e5d7c6"))
+	enemy_layout.add_child(enemy_name_label)
+
+	enemy_hp_bar = ProgressBar.new()
+	enemy_hp_bar.custom_minimum_size = Vector2(0, 12)
+	enemy_hp_bar.show_percentage = false
+	var enemy_hp_bg := StyleBoxFlat.new()
+	enemy_hp_bg.bg_color = Color("#302329")
+	enemy_hp_bar.add_theme_stylebox_override("background", enemy_hp_bg)
+	var enemy_hp_fill := StyleBoxFlat.new()
+	enemy_hp_fill.bg_color = Color("#a94f4b")
+	enemy_hp_bar.add_theme_stylebox_override("fill", enemy_hp_fill)
+	enemy_layout.add_child(enemy_hp_bar)
+
+	enemy_health_label = Label.new()
+	enemy_health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	enemy_health_label.add_theme_font_size_override("font_size", 11)
+	enemy_health_label.add_theme_color_override("font_color", Color("#e6e0d5"))
+	enemy_layout.add_child(enemy_health_label)
+
+	# Bottom combat bar.
+	var bottom_panel := PanelContainer.new()
+	bottom_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_panel.offset_left = 18
+	bottom_panel.offset_right = -18
+	bottom_panel.offset_top = -112
+	bottom_panel.offset_bottom = -10
+	var bottom_style := StyleBoxFlat.new()
+	bottom_style.bg_color = Color("#17191d")
+	bottom_style.border_color = Color("#9b7948")
+	bottom_style.set_border_width_all(1)
+	bottom_style.set_corner_radius_all(4)
+	bottom_style.content_margin_left = 12
+	bottom_style.content_margin_right = 12
+	bottom_style.content_margin_top = 6
+	bottom_style.content_margin_bottom = 6
+	bottom_panel.add_theme_stylebox_override("panel", bottom_style)
+	root.add_child(bottom_panel)
+
+	var bottom_layout := VBoxContainer.new()
+	bottom_layout.add_theme_constant_override("separation", 4)
+	bottom_panel.add_child(bottom_layout)
 
 	message_label = Label.new()
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bottom.add_child(message_label)
+	message_label.add_theme_font_size_override("font_size", 11)
+	message_label.add_theme_color_override("font_color", Color("#c9c0b2"))
+	bottom_layout.add_child(message_label)
+
+	action_status_label = Label.new()
+	action_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_status_label.add_theme_font_size_override("font_size", 10)
+	action_status_label.add_theme_color_override("font_color", Color("#a8a092"))
+	bottom_layout.add_child(action_status_label)
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 10)
-	bottom.add_child(buttons)
+	buttons.add_theme_constant_override("separation", 8)
+	bottom_layout.add_child(buttons)
 
-	move_button = make_button(
-		"MOVE",
-		buttons,
-		on_move_pressed
-	)
+	move_button = make_button("MOVE", buttons, on_move_pressed)
+	attack_button = make_button("ATTACK", buttons, attack)
+	end_turn_button = make_button("END TURN", buttons, enemy_turn)
+	back_button = make_button("STAGES", buttons, return_to_stages)
+	stats_button = make_button("CHARACTER", buttons, toggle_stats_panel)
 
-	attack_button = make_button(
-		"ATTACK",
-		buttons,
-		attack
-	)
-
-	end_turn_button = make_button(
-		"END TURN",
-		buttons,
-		enemy_turn
-	)
-
-	back_button = make_button(
-		"BACK TO STAGES",
-		buttons,
-		return_to_stages
-	)
-
-	stats_button = make_button(
-		"STATS",
-		buttons,
-		toggle_stats_panel
-	)
-
-	# Weapon ability panel on the right side of the screen.
-	special_panel = PanelContainer.new()
-	special_panel.name = "WeaponAbilityPanel"
-	special_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	special_panel.offset_left = -202
-	special_panel.offset_right = -18
-	special_panel.offset_top = -58
-	special_panel.offset_bottom = 58
-	special_panel.visible = false
-	special_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var special_panel_style := StyleBoxFlat.new()
-	special_panel_style.bg_color = Color("#242033")
-	special_panel_style.border_color = Color("#9b79d4")
-	special_panel_style.set_border_width_all(2)
-	special_panel_style.set_corner_radius_all(12)
-	special_panel_style.content_margin_left = 10
-	special_panel_style.content_margin_right = 10
-	special_panel_style.content_margin_top = 8
-	special_panel_style.content_margin_bottom = 8
-	special_panel.add_theme_stylebox_override("panel", special_panel_style)
-	root.add_child(special_panel)
-
-	var special_layout := VBoxContainer.new()
-	special_layout.add_theme_constant_override("separation", 5)
-	special_panel.add_child(special_layout)
-
-	var special_heading := Label.new()
-	special_heading.text = "EQUIPPED ABILITY"
-	special_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	special_heading.add_theme_font_size_override("font_size", 11)
-	special_heading.add_theme_color_override("font_color", Color("#c6b3e8"))
-	special_layout.add_child(special_heading)
-
-	special_button = make_button(
-		"SPECIAL",
-		special_layout,
-		start_weapon_ability
-	)
-	special_button.custom_minimum_size = Vector2(158, 48)
-	special_button.add_theme_font_size_override("font_size", 14)
-	special_button.add_theme_font_size_override("font_size", 14)
+	special_button = make_button("WEAPON ABILITY", buttons, start_weapon_ability)
+	special_button.custom_minimum_size = Vector2(170, 46)
 	style_special_button(special_button)
 
+	special_panel = PanelContainer.new()
+	special_panel.visible = false
+	root.add_child(special_panel)
 
 	_build_battle_tutorial_ui()
 
 	stats_menu = StatsMenuScript.new()
 	stats_menu.name = "BattleStatsMenu"
 	root.add_child(stats_menu)
-
-	stats_menu.configure(
-		selected_character,
-		get_stats_menu_data()
-	)
-
+	stats_menu.configure(selected_character, get_stats_menu_data())
 	stats_menu.stats_changed.connect(on_stats_changed)
 
 
@@ -1070,32 +1172,36 @@ func update_interface() -> void:
 	if not is_instance_valid(title_label):
 		return
 
-	title_label.text = "LEVEL: %s  |  %s" % [
-		level_name,
-		stage_name
-	]
-
-	title_label.add_theme_color_override(
-		"font_color",
-		Color("#f0e5f0")
-	)
-
-	info_label.text = (
-		"%s  |  LV %d  |  %d/%d HP  |  ATK %d  |  "
-		+ "ENEMIES %d/%d  |  DIFFICULTY %d"
-	) % [
-		selected_character.to_upper(),
+	title_label.text = "%s   /   %s" % [level_name.to_upper(), stage_name.to_upper()]
+	player_name_label.text = selected_character.to_upper()
+	player_level_label.text = "LEVEL %d   |   ATK %d" % [
 		CharacterProgression.get_level(selected_character),
-		player_health,
-		player_max_health,
-		player_attack,
-		count_living_enemies(),
-		enemies.size(),
-		difficulty
+		player_attack
 	]
+	player_health_text.text = "HP %d / %d" % [player_health, player_max_health]
+	info_label.text = "ENEMIES %d / %d   |   DIFFICULTY %d" % [
+		count_living_enemies(), enemies.size(), difficulty
+	]
+
+	var health_ratio := 0.0
+	if player_max_health > 0:
+		health_ratio = clampf(float(player_health) / float(player_max_health), 0.0, 1.0)
+	player_hp_bar.max_value = maxi(1, player_max_health)
+	player_hp_bar.value = player_health
+
+	var hp_color := Color("#6d9b65")
+	if health_ratio <= 0.25:
+		hp_color = Color("#b94f4b")
+	elif health_ratio <= 0.5:
+		hp_color = Color("#c49a51")
+	var hp_fill := StyleBoxFlat.new()
+	hp_fill.bg_color = hp_color
+	player_hp_bar.add_theme_stylebox_override("fill", hp_fill)
+	hp_warning_label.visible = health_ratio <= 0.25 and player_health > 0
+	hp_warning_label.text = "CRITICAL HEALTH"
 
 	if is_player_turn:
-		turn_label.text = "PLAYER TURN"
+		turn_label.text = "YOUR TURN"
 	else:
 		var active_name := "ENEMY TURN"
 		if active_enemy_index >= 0 and active_enemy_index < enemies.size():
@@ -1103,43 +1209,40 @@ func update_interface() -> void:
 			if active_unit != null:
 				active_name = "%s'S TURN" % active_unit.display_name.to_upper()
 		turn_label.text = active_name
-	turn_label.add_theme_color_override(
-		"font_color",
-		Color("#62d6a0") if is_player_turn else Color("#ed6474")
-	)
+	turn_label.add_theme_color_override("font_color", Color("#a8bd8a") if is_player_turn else Color("#c56d62"))
+
+	var target_index := selected_enemy_index
+	if target_index < 0 or target_index >= enemies.size():
+		target_index = active_enemy_index
+	var has_target := target_index >= 0 and target_index < enemies.size()
+	enemy_panel.visible = has_target
+	if has_target:
+		var target_data: Dictionary = enemies[target_index]
+		var target_unit := target_data["unit"] as EnemyBase
+		if target_unit != null and target_unit.is_alive():
+			enemy_name_label.text = target_unit.display_name
+			enemy_hp_bar.max_value = maxi(1, target_unit.max_health)
+			enemy_hp_bar.value = target_unit.health
+			enemy_health_label.text = "HP %d / %d" % [target_unit.health, target_unit.max_health]
+		else:
+			enemy_panel.visible = false
+	else:
+		enemy_name_label.text = "No target selected"
+		enemy_health_label.text = "Select an enemy"
 
 	var move_text := "MOVE USED" if player_moved else "MOVE READY"
 	var attack_text := "ATTACK USED" if player_attacked else "ATTACK READY"
-	action_status_label.text = "%s     |     %s" % [move_text, attack_text]
-
+	action_status_label.text = "%s   |   %s" % [move_text, attack_text]
 	move_button.disabled = battle_over or not is_player_turn or player_moved
+	attack_button.disabled = battle_over or not is_player_turn or player_attacked or get_adjacent_enemy_index() == -1
 
-	attack_button.disabled = (
-		battle_over
-		or not is_player_turn
-		or player_attacked
-		or get_adjacent_enemy_index() == -1
-	)
-
-	var has_special := (
-		player_weapon_ability != "none"
-		and not player_weapon_ability.is_empty()
-	)
-
-	special_panel.visible = has_special
-
+	var has_special := player_weapon_ability != "none" and not player_weapon_ability.is_empty()
+	special_button.visible = has_special
 	if has_special:
 		special_button.text = get_weapon_ability_name().to_upper()
-		special_button.disabled = (
-			battle_over
-			or not is_player_turn
-			or player_attacked
-			or special_used
-			or get_adjacent_enemy_index() == -1
-		)
+		special_button.disabled = battle_over or not is_player_turn or player_attacked or special_used or get_adjacent_enemy_index() == -1
 	end_turn_button.disabled = battle_over or not is_player_turn
 	stats_button.disabled = false
-
 	queue_redraw()
 
 
@@ -1187,9 +1290,9 @@ func _build_battle_tutorial_ui() -> void:
 	# covers the tiles the player needs to click.
 	tutorial_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	tutorial_panel.offset_left = 18
-	tutorial_panel.offset_right = 358
+	tutorial_panel.offset_right = 318
 	tutorial_panel.offset_top = 150
-	tutorial_panel.offset_bottom = 315
+	tutorial_panel.offset_bottom = 292
 	tutorial_panel.visible = false
 	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -1198,10 +1301,10 @@ func _build_battle_tutorial_ui() -> void:
 	panel_style.border_color = Color("#c18a4a")
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(4)
-	panel_style.content_margin_left = 16
-	panel_style.content_margin_right = 16
-	panel_style.content_margin_top = 12
-	panel_style.content_margin_bottom = 12
+	panel_style.content_margin_left = 10
+	panel_style.content_margin_right = 10
+	panel_style.content_margin_top = 8
+	panel_style.content_margin_bottom = 8
 	tutorial_panel.add_theme_stylebox_override("panel", panel_style)
 	root.add_child(tutorial_panel)
 
@@ -1210,20 +1313,20 @@ func _build_battle_tutorial_ui() -> void:
 	tutorial_panel.add_child(layout)
 
 	tutorial_title = Label.new()
-	tutorial_title.add_theme_font_size_override("font_size", 18)
+	tutorial_title.add_theme_font_size_override("font_size", 16)
 	tutorial_title.add_theme_color_override("font_color", Color("#e4b45d"))
 	tutorial_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(tutorial_title)
 
 	tutorial_text = Label.new()
 	tutorial_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tutorial_text.custom_minimum_size = Vector2(0, 72)
-	tutorial_text.add_theme_font_size_override("font_size", 14)
+	tutorial_text.custom_minimum_size = Vector2(0, 54)
+	tutorial_text.add_theme_font_size_override("font_size", 12)
 	tutorial_text.add_theme_color_override("font_color", Color("#eee7d8"))
 	layout.add_child(tutorial_text)
 
 	tutorial_next_button = make_button("CONTINUE", layout, _on_battle_tutorial_button_pressed)
-	tutorial_next_button.custom_minimum_size = Vector2(150, 38)
+	tutorial_next_button.custom_minimum_size = Vector2(130, 32)
 	tutorial_next_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 
@@ -1404,6 +1507,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 			attack_mode = false
 			selected_enemy_index = clicked_enemy_index
+
 			combat.attack(clicked_enemy_index, using_weapon_ability)
 			using_weapon_ability = false
 			update_interface()

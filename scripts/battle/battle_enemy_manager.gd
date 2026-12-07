@@ -85,11 +85,7 @@ func create_enemy(requested_name: String) -> EnemyBase:
 
 	if enemy_name_lower.contains("archer") or enemy_name_lower.contains("ranged"):
 		enemy_script = ArcherScript
-	elif (
-		enemy_name_lower.contains("crawler")
-		or enemy_name_lower.contains("sprinter")
-		or enemy_name_lower.contains("quick")
-	):
+	elif enemy_name_lower.contains("sprinter") or enemy_name_lower.contains("quick"):
 		enemy_script = SprinterScript
 	elif (
 		enemy_name_lower.contains("lusus")
@@ -125,7 +121,6 @@ func get_enemy_pool() -> Array[String]:
 
 	if difficulty >= 2:
 		pool.append("Archer")
-		pool.append("Crawler")
 
 	if difficulty >= 3:
 		pool.append("Lusus Brute")

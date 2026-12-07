@@ -45,35 +45,41 @@ var weapon_data: Dictionary = {
 		"description": "Special: Life Steal restores 35% of damage dealt as health."
 	},
 	"rose_basic_wand": {
-		"name": "Basic Wand", "character": "Rose", "rarity": "Common",
+		"name": "Apprentice Focus", "character": "Rose", "rarity": "Common",
 		"attack": 0, "critical": 0.0, "defense": 0, "dodge": 0.0,
-		"movement": 0, "range": 0, "ability": "none",
-		"description": "A reliable starting wand."
+		"movement": 0, "range": 0, "ability": "energy_bolt",
+		"element": "energy", "weapon_visual": "energy_focus",
+		"description": "A simple crystal focus that channels concentrated energy."
 	},
 	"rose_crystal_wand": {
-		"name": "Crystal Wand", "character": "Rose", "rarity": "Common",
+		"name": "Prism Staff", "character": "Rose", "rarity": "Common",
 		"attack": 5, "critical": 2.0, "defense": 0, "dodge": 0.0,
-		"movement": 0, "range": 0, "ability": "none",
-		"description": "A wand that improves ranged damage."
+		"movement": 0, "range": 0, "ability": "quick_cast",
+		"element": "energy", "weapon_visual": "energy_staff",
+		"description": "A crystal staff that fires focused energy."
 	},
 	"rose_grimoire": {
-		"name": "Grimoire", "character": "Rose", "rarity": "Uncommon",
+		"name": "Seismic Grimoire", "character": "Rose", "rarity": "Uncommon",
 		"attack": 3, "critical": 10.0, "defense": 0, "dodge": 0.0,
-		"movement": 0, "range": 0, "ability": "none",
-		"description": "A book that improves critical chance."
+		"movement": 0, "range": 0, "ability": "earth_spike",
+		"element": "earth", "weapon_visual": "earth_grimoire",
+		"description": "A heavy spellbook that calls stone from beneath the battlefield."
 	},
 	"rose_dark_tome": {
-		"name": "Dark Tome", "character": "Rose", "rarity": "Rare",
+		"name": "Cinder Codex", "character": "Rose", "rarity": "Rare",
 		"attack": 10, "critical": 5.0, "defense": 0, "dodge": 3.0,
-		"movement": 0, "range": 0, "ability": "double_strike",
-		"description": "Special: Double Strike hits a second time for 70% damage."
+		"movement": 0, "range": 1, "ability": "fire_burst",
+		"element": "fire", "weapon_visual": "fire_codex",
+		"description": "A rare codex that releases a burst of fire."
 	},
 	"rose_void_staff": {
-		"name": "Void Staff", "character": "Rose", "rarity": "Epic",
+		"name": "Inferno Staff", "character": "Rose", "rarity": "Epic",
 		"attack": 18, "critical": 8.0, "defense": 0, "dodge": 0.0,
-		"movement": 0, "range": 1, "ability": "heavy_strike",
-		"description": "Special: Heavy Strike deals 75% extra arcane damage."
+		"movement": 0, "range": 1, "ability": "fire_burst",
+		"element": "fire", "weapon_visual": "inferno_staff",
+		"description": "A staff infused with intense flame."
 	},
+
 	"john_starforged_maul": {
 		"name": "Starforged Maul", "character": "John", "rarity": "Legendary",
 		"attack": 25, "critical": 8.0, "defense": 4, "dodge": -2.0,
@@ -81,10 +87,11 @@ var weapon_data: Dictionary = {
 		"description": "A massive weapon forged from a fallen star. Heavy Strike hits especially hard."
 	},
 	"rose_oracle_codex": {
-		"name": "Oracle Codex", "character": "Rose", "rarity": "Legendary",
+		"name": "Astral Conduit", "character": "Rose", "rarity": "Legendary",
 		"attack": 22, "critical": 12.0, "defense": 2, "dodge": 2.0,
-		"movement": 0, "range": 2, "ability": "double_strike",
-		"description": "A book of forbidden predictions. Double Strike can reach farther targets."
+		"movement": 0, "range": 2, "ability": "energy_bolt",
+		"element": "energy", "weapon_visual": "astral_conduit",
+		"description": "A legendary conduit that focuses raw astral energy."
 	}
 }
 
@@ -223,7 +230,9 @@ func get_weapon_bonuses(character: String) -> Dictionary:
 		"dodge": float(weapon.get("dodge", 0.0)),
 		"movement": int(weapon.get("movement", 0)),
 		"range": int(weapon.get("range", 0)),
-		"ability": str(weapon.get("ability", "none"))
+		"ability": str(weapon.get("ability", "none")),
+		"element": str(weapon.get("element", "none")),
+		"weapon_visual": str(weapon.get("weapon_visual", ""))
 	}
 
 func get_inventory_for(character: String) -> Array[Dictionary]:

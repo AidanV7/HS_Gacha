@@ -57,7 +57,7 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 	if is_instance_valid(board):
 		board.call("face_unit_toward_tile", "player", enemy_tile)
 		board.call("face_unit_toward_tile", selected_unit, player_tile)
-		await board.play_attack_sequence("player", selected_unit, player_tile, enemy_tile)
+		await board.play_attack_sequence("player", selected_unit, player_tile, enemy_tile, true, use_special)
 
 	if not is_instance_valid(self) or not is_instance_valid(battle):
 		return

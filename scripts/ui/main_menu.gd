@@ -23,6 +23,7 @@ var button_tweens: Dictionary = {}
 var button_scales: Dictionary = {}
 
 func _ready() -> void:
+	MusicManager.play_main_theme()
 	new_game_button = find_child("NewGameButton", true, false) as TextureButton
 	load_game_button = find_child("LoadGameButton", true, false) as TextureButton
 	settings_button = find_child("SettingsButton", true, false) as TextureButton

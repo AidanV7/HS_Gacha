@@ -37,6 +37,7 @@ func _input(event: InputEvent) -> void:
 			_open_pause_menu()
 
 func _ready() -> void:
+	MusicManager.play_main_theme()
 	$Walls.rebuild()
 	load_furniture_info()
 	_create_ui_layer()

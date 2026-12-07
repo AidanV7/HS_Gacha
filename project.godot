@@ -22,6 +22,8 @@ StageData="*uid://co44wmyey7sx2"
 CharacterProgression="*uid://cfoxern5nnbpp"
 WeaponManager="*uid://d3ob5f4oydca5"
 DevMenu="*uid://bnbcpo0eblfoh"
+AudioManager="*uid://cgwpf1owiod5p"
+MusicManager="*uid://cfhb585fb2u1e"
 
 [display]
 

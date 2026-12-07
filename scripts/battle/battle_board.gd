@@ -40,6 +40,17 @@ const VFX_SPRITES := {
 	"fireball": "res://combat assets/sprites/frames/fireball.tres",
 }
 
+# Copy the supplied MP3 files into res://audio/sfx/combat/ using these names.
+const ATTACK_AUDIO := {
+	"spell_cast": "res://audio/sfx/combat/spell_cast.mp3",
+	"energy": "res://audio/sfx/combat/energy_attack.mp3",
+	"earth": "res://audio/sfx/combat/earth_attack.mp3",
+	"fire": "res://audio/sfx/combat/fire_attack.mp3",
+	"fast": "res://audio/sfx/combat/fast_attack.mp3",
+	"monster": "res://audio/sfx/combat/monster_attack.mp3",
+	"large_monster": "res://audio/sfx/combat/large_moster_attack.mp3",
+}
+
 const BASILISK_PROJECTILE_CONFIG := {
 	"type": "projectile",
 	"projectile_vfx": "fireball",
@@ -869,21 +880,30 @@ func draw_character_at(
 		draw_circle(center + Vector2(-4, -21), 2.5, Color.WHITE)
 		draw_circle(center + Vector2(4, -21), 2.5, Color.WHITE)
 
-	var top_y := -68.0 if draw_placeholder else LABEL_Y_OFFSET
+	var top_y := -82.0 if draw_placeholder else LABEL_Y_OFFSET - 12.0
+
+	# Dark label background keeps names readable over the battlefield.
+	var label_width := 96.0
+	var label_box := Rect2(
+		center + Vector2(-label_width * 0.5, top_y - 12.0),
+		Vector2(label_width, 34.0)
+	)
+	draw_rect(label_box, Color("#17131f", 0.94))
+	draw_rect(label_box, Color("#8a7895"), false, 1.0)
 
 	# Draw the character name.
 	draw_string(
 		ThemeDB.fallback_font,
-		center + Vector2(-45, top_y),
+		center + Vector2(-40, top_y),
 		label_text,
 		HORIZONTAL_ALIGNMENT_CENTER,
-		90,
-		11,
+		82,
+		10,
 		Color.WHITE
 	)
 
 	# Draw the health bar background.
-	var bar_width := 46.0
+	var bar_width := 72.0
 	var bar_height := 6.0
 	var bar_position := center + Vector2(-bar_width * 0.5, top_y + 14.0)
 
@@ -916,7 +936,7 @@ func draw_character_at(
 	# Draw the health value.
 	draw_string(
 		ThemeDB.fallback_font,
-		center + Vector2(-35, top_y + 11.0),
+		center + Vector2(-42, top_y + 11.0),
 		"%d/%d" % [current_hp, maximum_hp],
 		HORIZONTAL_ALIGNMENT_CENTER,
 		70,
@@ -1279,11 +1299,23 @@ func play_attack_sequence(
 	attacker: Variant,
 	defender: Variant,
 	from_tile: Vector2i,
-	to_tile: Vector2i
+	to_tile: Vector2i,
+	play_player_sound: bool = false,
+	powerful_sound: bool = false
 ) -> void:
 	var attacker_key := _get_unit_name(attacker).strip_edges().to_lower()
+	var is_rose := attacker_key == "rose"
+	var rose_element := _get_rose_weapon_element() if is_rose else ""
+
+	if attacker_key in ["imp", "archer-kind"]:
+		_play_attack_audio("monster")
+	elif attacker_key in ["lusus brute", "ogre", "basilisk"]:
+		_play_attack_audio("large_monster")
+
 	if not ATTACK_EFFECTS.has(attacker_key):
-		await play_unit_animation(attacker, "attack")
+		await _play_attack_animation_with_sound(attacker, play_player_sound, powerful_sound)
+		if is_rose:
+			_play_rose_element_impact(rose_element, powerful_sound)
 		return
 
 	var cfg: Dictionary = ATTACK_EFFECTS[attacker_key]
@@ -1302,7 +1334,6 @@ func play_attack_sequence(
 
 			if impact_frames != null:
 				spawn_oneshot_frames(impact_frames, defender_center + i_offset, vfx_scale)
-				await get_tree().create_timer(0.1).timeout # Adjust to match your explosion's blast frame
 			else:
 				var fallback_anim := str(cfg.get("fallback_attacker_anim", ""))
 				var attacker_sprite := _get_unit_sprite(attacker)
@@ -1320,6 +1351,12 @@ func play_attack_sequence(
 						false,
 						fallback_anim
 					)
+
+			# Sound is tied to the completed attack animation, not the VFX resource.
+			if is_rose:
+				_play_rose_element_impact(rose_element, powerful_sound)
+			else:
+				_play_player_attack_sound(play_player_sound, powerful_sound)
 
 		"projectile":
 			await play_unit_animation(attacker, "attack")
@@ -1340,6 +1377,7 @@ func play_attack_sequence(
 				vfx_scale,
 				p_faces_left
 			)
+			_play_player_attack_sound(play_player_sound, powerful_sound)
 
 			var extra_impact := str(cfg.get("impact_vfx", ""))
 			if extra_impact != "":
@@ -1348,7 +1386,112 @@ func play_attack_sequence(
 					spawn_oneshot_frames(extra_frames, defender_center, vfx_scale)
 
 		_:
-			await play_unit_animation(attacker, "attack")
+			await _play_attack_animation_with_sound(attacker, play_player_sound, powerful_sound)
+
+
+func _get_rose_weapon_element() -> String:
+	if not is_instance_valid(battle):
+		return "energy"
+
+	var weapon: Dictionary = WeaponManager.get_equipped_weapon("Rose")
+	var element := str(weapon.get("element", "energy")).to_lower()
+	if element not in ["energy", "earth", "fire"]:
+		element = "energy"
+	return element
+
+
+func _get_rose_weapon_ability() -> String:
+	var weapon: Dictionary = WeaponManager.get_equipped_weapon("Rose")
+	return str(weapon.get("ability", "energy_bolt"))
+
+
+func _play_rose_element_impact(element: String, is_special: bool) -> void:
+	# Rose's regular attack uses the spell casting sound.
+	if not is_special:
+		AudioManager.play_spell_cast()
+		return
+
+	# Special attacks use the sound that matches the equipped elemental weapon.
+	if _get_rose_weapon_ability() == "quick_cast":
+		_play_attack_audio("fast")
+		return
+
+	var sound_key := element if element in ["energy", "earth", "fire"] else "energy"
+	_play_attack_audio(sound_key)
+
+
+func _play_attack_audio(sound_key: String) -> void:
+	if not ATTACK_AUDIO.has(sound_key):
+		return
+
+	var audio_path := str(ATTACK_AUDIO[sound_key])
+	if not ResourceLoader.exists(audio_path):
+		push_warning("Attack sound not found: " + audio_path)
+		return
+
+	var stream := load(audio_path) as AudioStream
+	if stream == null:
+		push_warning("Attack sound could not be loaded: " + audio_path)
+		return
+
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.volume_db = -2.0
+	add_child(player)
+	player.finished.connect(player.queue_free, CONNECT_ONE_SHOT)
+	player.play()
+
+
+func _play_player_attack_sound(should_play: bool, powerful: bool) -> void:
+	if not should_play:
+		return
+
+	if powerful:
+		AudioManager.play_powerful_attack()
+	else:
+		AudioManager.play_normal_attack()
+
+
+func _play_attack_animation_with_sound(
+	attacker: Variant,
+	should_play_sound: bool,
+	powerful_sound: bool
+) -> void:
+	var sprite := _get_unit_sprite(attacker)
+	if not is_instance_valid(sprite) or sprite.sprite_frames == null:
+		return
+	if (
+		not sprite.sprite_frames.has_animation("attack")
+		or sprite.sprite_frames.get_frame_count("attack") == 0
+	):
+		return
+
+	animating_units[attacker] = true
+	sprite.sprite_frames.set_animation_loop("attack", false)
+	sprite.play("attack")
+
+	# Play on the final attack frame, when the hit should connect.
+	var impact_frame := maxi(0, sprite.sprite_frames.get_frame_count("attack") - 1)
+	while is_instance_valid(sprite) and sprite.animation == "attack" and sprite.frame < impact_frame:
+		await sprite.frame_changed
+
+	if is_instance_valid(sprite):
+		_play_player_attack_sound(should_play_sound, powerful_sound)
+		if not sprite.is_playing():
+			pass
+		else:
+			await sprite.animation_finished
+
+	animating_units.erase(attacker)
+
+	if is_instance_valid(sprite) and sprite.sprite_frames != null:
+		var idle_anim := _pick_idle_animation(sprite.sprite_frames)
+		if idle_anim != "":
+			sprite.play(idle_anim)
+
+	_sync_character_sprites()
+	queue_redraw()
+
 
 func _sync_character_sprites() -> void:
 	if not is_instance_valid(battle) or not is_instance_valid(sprite_container):

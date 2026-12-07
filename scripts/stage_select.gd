@@ -26,6 +26,7 @@ var continue_button: Button
 
 
 func _ready() -> void:
+	MusicManager.play_main_theme()
 	_build_interface()
 
 
