@@ -14,7 +14,7 @@ const CHARACTER_SPRITES := {
     "ogre": "res://combat assets/sprites/frames/ogre.tres",
 }
 
-# Set true for any sprite sheet drawn facing LEFT by default
+# Set this to true if the sprite sheet faces left.
 const LEFT_FACING_SPRITES := {
     "imp": true,
     "archer-kind": true,
@@ -23,7 +23,7 @@ const LEFT_FACING_SPRITES := {
     "ogre": true,
 }
 
-# Use Vector2(0.5, 0.5) for 128x128 sheets, or Vector2(1.0, 1.0) for 64x64 (or larger-looking bosses)
+# Adjust this value to match the sprite size.
 const CHARACTER_SCALES := {
     "john": Vector2(0.5, 0.5),
     "rose": Vector2(0.5, 0.5),
@@ -34,10 +34,21 @@ const CHARACTER_SCALES := {
     "ogre": Vector2(0.5, 0.5),
 }
 
-# Right-click your explosion and fireball .tres files -> Copy Path and paste them here if named differently
+# Set the paths to your effect scenes here.
 const VFX_SPRITES := {
     "rose_explosion": "res://combat assets/sprites/frames/explosion.tres",
     "fireball": "res://combat assets/sprites/frames/fireball.tres",
+}
+
+# Copy the supplied MP3 files into res://audio/sfx/combat/ using these names.
+const ATTACK_AUDIO := {
+	"spell_cast": "res://audio/sfx/combat/spell_cast.mp3",
+	"energy": "res://audio/sfx/combat/energy_attack.mp3",
+	"earth": "res://audio/sfx/combat/earth_attack.mp3",
+	"fire": "res://audio/sfx/combat/fire_attack.mp3",
+	"fast": "res://audio/sfx/combat/fast_attack.mp3",
+	"monster": "res://audio/sfx/combat/monster_attack.mp3",
+	"large_monster": "res://audio/sfx/combat/large_moster_attack.mp3",
 }
 
 const BASILISK_PROJECTILE_CONFIG := {
@@ -50,7 +61,7 @@ const BASILISK_PROJECTILE_CONFIG := {
     "scale": Vector2(0.5, 0.5),
 }
 
-# Melee units (John, Imp, Ogre/Lusus Brute) do not need an entry here
+# Only add ranged units here.
 const ATTACK_EFFECTS := {
     "rose": {
         "type": "attack_impact",
@@ -86,10 +97,8 @@ var unit_tiles: Dictionary = {}
 var move_tweens: Dictionary = {}
 var animating_units: Dictionary = {}
 
-
 func _ready() -> void:
     add_to_group("battle_board")
-
 
 func setup(battle_scene: Node2D) -> void:
     battle = battle_scene
@@ -116,7 +125,6 @@ func setup(battle_scene: Node2D) -> void:
         previous_turn_state = "%s:%d" % [str(battle.get("is_player_turn")), int(battle.get("active_enemy_index"))]
         previous_highlight_state = get_highlight_state()
         _sync_character_sprites()
-
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(battle):
@@ -161,7 +169,6 @@ func _process(_delta: float) -> void:
     if needs_redraw or not move_tweens.is_empty():
         queue_redraw()
 
-
 func get_highlight_state() -> String:
     if not is_instance_valid(battle):
         return ""
@@ -173,7 +180,6 @@ func get_highlight_state() -> String:
         str(battle.get("selected_enemy_index")),
         str(battle.get("player_moved"))
     ]
-
 
 func get_enemy_state() -> String:
     if not is_instance_valid(battle):
@@ -204,7 +210,6 @@ func get_enemy_state() -> String:
 
     return state
 
-
 func show_damage_number(tile: Vector2i, amount: int, is_critical: bool = false, target_is_player: bool = false) -> void:
     var popup := Label.new()
     popup.text = "-" + str(amount)
@@ -231,7 +236,6 @@ func show_damage_number(tile: Vector2i, amount: int, is_critical: bool = false, 
     tween.tween_property(popup, "modulate:a", 0.0, 0.75).set_delay(0.12)
     tween.chain().tween_callback(popup.queue_free)
 
-
 func show_hit_flash(tile: Vector2i, flash_color: Color = Color.WHITE) -> void:
     var flash := Polygon2D.new()
     var points := PackedVector2Array()
@@ -251,16 +255,15 @@ func show_hit_flash(tile: Vector2i, flash_color: Color = Color.WHITE) -> void:
     tween.tween_property(flash, "color:a", 0.0, 0.22)
     tween.chain().tween_callback(flash.queue_free)
 
-
 func show_heavy_strike_effect(tile: Vector2i) -> void:
     var center := tile_center(tile) + Vector2(0, -20)
 
-    # Large impact ring.
-    var ring := Polygon2D.new()
-    var points := PackedVector2Array()
-    for i in range(16):
-        var angle := TAU * float(i) / 16.0
-        points.append(Vector2(cos(angle), sin(angle)) * 22.0)
+	# Draw the impact ring.
+	var ring := Polygon2D.new()
+	var points := PackedVector2Array()
+	for i in range(16):
+		var angle := TAU * float(i) / 16.0
+		points.append(Vector2(cos(angle), sin(angle)) * 22.0)
 
     ring.polygon = points
     ring.position = center
@@ -274,21 +277,20 @@ func show_heavy_strike_effect(tile: Vector2i) -> void:
     tween.tween_property(ring, "color:a", 0.0, 0.32)
     tween.chain().tween_callback(ring.queue_free)
 
-    # Short impact rays around the target.
-    for i in range(8):
-        var angle := TAU * float(i) / 8.0
-        var ray := Line2D.new()
-        ray.width = 4.0
-        ray.default_color = Color("#fff0a6")
-        ray.z_index = 36
-        ray.add_point(center + Vector2(cos(angle), sin(angle)) * 12.0)
-        ray.add_point(center + Vector2(cos(angle), sin(angle)) * 30.0)
-        add_child(ray)
+	# Draw the impact rays.
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		var ray := Line2D.new()
+		ray.width = 4.0
+		ray.default_color = Color("#fff0a6")
+		ray.z_index = 36
+		ray.add_point(center + Vector2(cos(angle), sin(angle)) * 12.0)
+		ray.add_point(center + Vector2(cos(angle), sin(angle)) * 30.0)
+		add_child(ray)
 
         var ray_tween := create_tween()
         ray_tween.tween_property(ray, "modulate:a", 0.0, 0.24)
         ray_tween.tween_callback(ray.queue_free)
-
 
 func show_double_strike_effect(tile: Vector2i) -> void:
     var center := tile_center(tile) + Vector2(0, -20)
@@ -308,7 +310,6 @@ func show_double_strike_effect(tile: Vector2i) -> void:
         tween.tween_interval(float(slash_index) * 0.12)
         tween.tween_property(slash, "modulate:a", 0.0, 0.22)
         tween.tween_callback(slash.queue_free)
-
 
 func show_life_steal_effect(from_tile: Vector2i, to_tile: Vector2i, heal_amount: int) -> void:
     var start := tile_center(from_tile) + Vector2(0, -22)
@@ -351,7 +352,6 @@ func show_life_steal_effect(from_tile: Vector2i, to_tile: Vector2i, heal_amount:
         show_heal_number(to_tile, heal_amount)
     )
 
-
 func show_heal_number(tile: Vector2i, amount: int) -> void:
     var popup := Label.new()
     popup.text = "+%d HP" % amount
@@ -372,7 +372,6 @@ func show_heal_number(tile: Vector2i, amount: int) -> void:
     tween.tween_property(popup, "modulate:a", 0.0, 0.7).set_delay(0.12)
     tween.chain().tween_callback(popup.queue_free)
 
-
 func show_dodge_text(tile: Vector2i) -> void:
     var popup := Label.new()
     popup.text = "DODGE!"
@@ -391,7 +390,6 @@ func show_dodge_text(tile: Vector2i) -> void:
     tween.tween_property(popup, "position:y", popup.position.y - 32.0, 0.65)
     tween.tween_property(popup, "modulate:a", 0.0, 0.65).set_delay(0.08)
     tween.chain().tween_callback(popup.queue_free)
-
 
 func generate_battlefield() -> void:
     if not is_instance_valid(battle):
@@ -464,7 +462,6 @@ func generate_battlefield() -> void:
     _sync_character_sprites()
     queue_redraw()
 
-
 func generate_irregular_shape() -> void:
     var valid_tiles: Dictionary = {}
 
@@ -518,7 +515,6 @@ func generate_irregular_shape() -> void:
 
     battle.set("valid_tiles", valid_tiles)
 
-
 func set_terrain_style() -> void:
     var terrain := str(battle.get("terrain")).to_lower()
 
@@ -551,7 +547,6 @@ func set_terrain_style() -> void:
 
     queue_redraw()
 
-
 func tile_center(tile: Vector2i) -> Vector2:
     var map_columns := int(battle.get("map_columns"))
     var map_rows := int(battle.get("map_rows"))
@@ -566,7 +561,6 @@ func tile_center(tile: Vector2i) -> Vector2:
         float(tile.x + tile.y) * TILE_H * 0.5
     )
 
-
 func tile_polygon(tile: Vector2i) -> PackedVector2Array:
     var center := tile_center(tile)
 
@@ -576,7 +570,6 @@ func tile_polygon(tile: Vector2i) -> PackedVector2Array:
         center + Vector2(0, TILE_H * 0.5),
         center + Vector2(-TILE_W * 0.5, 0)
     ])
-
 
 func screen_to_tile(position_in_world: Vector2) -> Vector2i:
     var map_columns := int(battle.get("map_columns"))
@@ -594,7 +587,6 @@ func screen_to_tile(position_in_world: Vector2) -> Vector2i:
 
     return Vector2i(roundi(gx), roundi(gy))
 
-
 func _draw() -> void:
     if not is_instance_valid(battle):
         return
@@ -610,7 +602,6 @@ func _draw() -> void:
     draw_action_highlights()
     draw_obstacles()
     draw_characters()
-
 
 func draw_board_tiles() -> void:
     var map_columns := int(battle.get("map_columns"))
@@ -649,7 +640,6 @@ func draw_board_tiles() -> void:
                 1.0
             )
 
-
 func draw_action_highlights() -> void:
     if not is_instance_valid(battle):
         return
@@ -662,69 +652,32 @@ func draw_action_highlights() -> void:
     var player_moved := bool(battle.get("player_moved"))
     var attack_mode_active := bool(battle.get("attack_mode"))
 
-    # Blue tiles show where the player can move.
-    if not player_moved and (move_mode_active or not attack_mode_active):
-        var reachable: Array = battle.call("get_reachable_move_tiles")
-        for tile in reachable:
-            draw_colored_polygon(
-                tile_polygon(tile),
-                Color(0.20, 0.62, 1.0, 0.30)
-            )
-            draw_polyline(
-                PackedVector2Array([
-                    tile_polygon(tile)[0],
-                    tile_polygon(tile)[1],
-                    tile_polygon(tile)[2],
-                    tile_polygon(tile)[3],
-                    tile_polygon(tile)[0]
-                ]),
-                Color("#70c5ff"),
-                2.0
-            )
+	# Show reachable tiles.
+	if not player_moved and (move_mode_active or not attack_mode_active):
+		var reachable: Array = battle.call("get_reachable_move_tiles")
+		for tile in reachable:
+			draw_colored_polygon(tile_polygon(tile), Color(0.20, 0.62, 1.0, 0.30))
+			draw_polyline(PackedVector2Array([tile_polygon(tile)[0], tile_polygon(tile)[1], tile_polygon(tile)[2], tile_polygon(tile)[3], tile_polygon(tile)[0]]), Color("#70c5ff"), 2.0)
 
-    # Red tiles show enemies that can currently be attacked.
-    if attack_mode_active:
-        var target_indices: Array = battle.call("get_attackable_enemy_indices")
-        var enemies: Array = battle.get("enemies")
-        for target_index in target_indices:
-            if target_index < 0 or target_index >= enemies.size():
-                continue
-            var target_tile: Vector2i = enemies[target_index]["tile"]
-            draw_colored_polygon(
-                tile_polygon(target_tile),
-                Color(1.0, 0.20, 0.28, 0.28)
-            )
-            draw_polyline(
-                PackedVector2Array([
-                    tile_polygon(target_tile)[0],
-                    tile_polygon(target_tile)[1],
-                    tile_polygon(target_tile)[2],
-                    tile_polygon(target_tile)[3],
-                    tile_polygon(target_tile)[0]
-                ]),
-                Color("#ff6574"),
-                3.0
-            )
+	# Show enemies in attack range.
+	if attack_mode_active:
+		var target_indices: Array = battle.call("get_attackable_enemy_indices")
+		var enemies: Array = battle.get("enemies")
+		for target_index in target_indices:
+			if target_index < 0 or target_index >= enemies.size():
+				continue
+			var target_tile: Vector2i = enemies[target_index]["tile"]
+			draw_colored_polygon(tile_polygon(target_tile), Color(1.0, 0.20, 0.28, 0.28))
+			draw_polyline(PackedVector2Array([tile_polygon(target_tile)[0], tile_polygon(target_tile)[1], tile_polygon(target_tile)[2], tile_polygon(target_tile)[3], tile_polygon(target_tile)[0]]), Color("#ff6574"), 3.0)
 
-    # A gold outline marks the currently selected enemy.
-    var selected_index := int(battle.get("selected_enemy_index"))
-    if selected_index >= 0 and selected_index < battle.get("enemies").size():
-        var selected_data: Dictionary = battle.get("enemies")[selected_index]
-        var selected_unit := selected_data["unit"] as EnemyBase
-        if selected_unit != null and selected_unit.is_alive():
-            var selected_points := tile_polygon(selected_data["tile"])
-            draw_polyline(
-                PackedVector2Array([
-                    selected_points[0],
-                    selected_points[1],
-                    selected_points[2],
-                    selected_points[3],
-                    selected_points[0]
-                ]),
-                Color("#ffe17a"),
-                3.0
-            )
-
+	# Highlight the selected enemy.
+	var selected_index := int(battle.get("selected_enemy_index"))
+	if selected_index >= 0 and selected_index < battle.get("enemies").size():
+		var selected_data: Dictionary = battle.get("enemies")[selected_index]
+		var selected_unit := selected_data["unit"] as EnemyBase
+		if selected_unit != null and selected_unit.is_alive():
+			var selected_points := tile_polygon(selected_data["tile"])
+			draw_polyline(PackedVector2Array([selected_points[0], selected_points[1], selected_points[2], selected_points[3], selected_points[0]]), Color("#ffe17a"), 3.0)
 
 func draw_obstacles() -> void:
     var obstacles: Array = battle.get("obstacles")
@@ -786,7 +739,6 @@ func draw_obstacles() -> void:
                 2.0
             )
 
-
 func draw_characters() -> void:
     var player_tile: Vector2i = battle.get("player_tile")
     var selected_character := str(battle.get("selected_character"))
@@ -834,7 +786,6 @@ func draw_characters() -> void:
                 not has_enemy_sprite
             )
 
-
 func draw_character(
     tile: Vector2i,
     character_color: Color,
@@ -856,7 +807,6 @@ func draw_character(
         draw_placeholder
     )
 
-
 func draw_character_at(
     center: Vector2,
     character_color: Color,
@@ -877,50 +827,40 @@ func draw_character_at(
         Color("#111019")
     )
 
-    # Only the unit currently taking its turn gets a gold marker.
-    if is_active:
-        draw_arc(
-            center + Vector2(0, -19),
-            18.0,
-            0.0,
-            TAU,
-            32,
-            Color("#f5d76e"),
-            2.5
-        )
+	# Highlight the active unit.
+	if is_active:
+		draw_arc(center + Vector2(0, -19), 18.0, 0.0, TAU, 32, Color("#f5d76e"), 2.5)
 
     if draw_placeholder:
         draw_circle(center + Vector2(0, -19), 13, character_color)
         draw_circle(center + Vector2(-4, -21), 2.5, Color.WHITE)
         draw_circle(center + Vector2(4, -21), 2.5, Color.WHITE)
 
-    var top_y := -68.0 if draw_placeholder else LABEL_Y_OFFSET
+	var top_y := -82.0 if draw_placeholder else LABEL_Y_OFFSET - 12.0
 
-    # Character name above the health bar.
-    draw_string(
-        ThemeDB.fallback_font,
-        center + Vector2(-45, top_y),
-        label_text,
-        HORIZONTAL_ALIGNMENT_CENTER,
-        90,
-        11,
-        Color.WHITE
-    )
+	# Dark label background keeps names readable over the battlefield.
+	var label_width := 96.0
+	var label_box := Rect2(center + Vector2(-label_width * 0.5, top_y - 12.0), Vector2(label_width, 34.0))
+	draw_rect(label_box, Color("#17131f", 0.94))
+	draw_rect(label_box, Color("#8a7895"), false, 1.0)
 
-    # Health bar background.
-    var bar_width := 46.0
-    var bar_height := 6.0
-    var bar_position := center + Vector2(-bar_width * 0.5, top_y + 14.0)
+	# Draw the character name.
+	draw_string(ThemeDB.fallback_font, center + Vector2(-40, top_y), label_text, HORIZONTAL_ALIGNMENT_CENTER, 82, 10, Color.WHITE)
+
+	# Draw the health bar background.
+	var bar_width := 72.0
+	var bar_height := 6.0
+	var bar_position := center + Vector2(-bar_width * 0.5, top_y + 14.0)
 
     draw_rect(
         Rect2(bar_position, Vector2(bar_width, bar_height)),
         Color("#17151f")
     )
 
-    # Current health fill.
-    var health_ratio := 0.0
-    if maximum_hp > 0:
-        health_ratio = clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
+	# Draw current health.
+	var health_ratio := 0.0
+	if maximum_hp > 0:
+		health_ratio = clampf(float(current_hp) / float(maximum_hp), 0.0, 1.0)
 
     draw_rect(
         Rect2(
@@ -930,25 +870,11 @@ func draw_character_at(
         health_color
     )
 
-    # Thin outline keeps the bar visible against different terrain.
-    draw_rect(
-        Rect2(bar_position, Vector2(bar_width, bar_height)),
-        Color("#090910"),
-        false,
-        1.0
-    )
+	# Draw the health bar outline.
+	draw_rect(Rect2(bar_position, Vector2(bar_width, bar_height)), Color("#090910"), false, 1.0)
 
-    # Small HP value above the bar.
-    draw_string(
-        ThemeDB.fallback_font,
-        center + Vector2(-35, top_y + 11.0),
-        "%d/%d" % [current_hp, maximum_hp],
-        HORIZONTAL_ALIGNMENT_CENTER,
-        70,
-        8,
-        Color.WHITE
-    )
-
+	# Draw the health value.
+	draw_string(ThemeDB.fallback_font, center + Vector2(-42, top_y + 11.0), "%d/%d" % [current_hp, maximum_hp], HORIZONTAL_ALIGNMENT_CENTER, 70, 8, Color.WHITE)
 
 func _pick_idle_animation(frames: SpriteFrames) -> String:
     if frames.has_animation("idle") and frames.get_frame_count("idle") > 0:
@@ -958,14 +884,12 @@ func _pick_idle_animation(frames: SpriteFrames) -> String:
             return anim_name
     return ""
 
-
 func _get_unit_name(target: Variant) -> String:
     if target is String and target == "player":
         return str(battle.get("selected_character")) if is_instance_valid(battle) else ""
     if target is EnemyBase:
         return target.display_name
     return ""
-
 
 func _get_unit_sprite(target: Variant) -> AnimatedSprite2D:
     if target is String and target == "player":
@@ -974,7 +898,6 @@ func _get_unit_sprite(target: Variant) -> AnimatedSprite2D:
         var sprite: AnimatedSprite2D = enemy_sprites[target]
         return sprite
     return null
-
 
 func _get_sprite_frames(unit_name: String) -> SpriteFrames:
     var key := unit_name.strip_edges().to_lower()
@@ -1003,7 +926,6 @@ func _get_sprite_frames(unit_name: String) -> SpriteFrames:
     var cached: SpriteFrames = loaded_frames[path]
     return cached
 
-
 func _create_unit_sprite(frames: SpriteFrames, unit_name: String) -> AnimatedSprite2D:
     var sprite := AnimatedSprite2D.new()
     sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1011,7 +933,6 @@ func _create_unit_sprite(frames: SpriteFrames, unit_name: String) -> AnimatedSpr
     _apply_sprite_frames(sprite, frames, unit_name)
     sprite_container.add_child(sprite)
     return sprite
-
 
 func _apply_sprite_frames(sprite: AnimatedSprite2D, frames: SpriteFrames, unit_name: String) -> void:
     sprite.sprite_frames = frames
@@ -1038,7 +959,6 @@ func _apply_sprite_frames(sprite: AnimatedSprite2D, frames: SpriteFrames, unit_n
 
     sprite.play(anim_name)
 
-
 func _face_position(sprite: AnimatedSprite2D, unit_name: String, target_pos: Vector2) -> void:
     if not is_instance_valid(sprite):
         return
@@ -1051,13 +971,11 @@ func _face_position(sprite: AnimatedSprite2D, unit_name: String, target_pos: Vec
     )
     sprite.flip_h = (looking_left != faces_left_by_default)
 
-
 func face_unit_toward_tile(target: Variant, look_at_tile: Vector2i) -> void:
     var sprite := _get_unit_sprite(target)
     if not is_instance_valid(sprite):
         return
     _face_position(sprite, _get_unit_name(target), tile_center(look_at_tile))
-
 
 func _start_move_tween(
     sprite: AnimatedSprite2D,
@@ -1115,7 +1033,6 @@ func _start_move_tween(
 
     return tween
 
-
 func move_unit_to_tile(target: Variant, new_tile: Vector2i) -> void:
     var sprite := _get_unit_sprite(target)
     if not is_instance_valid(sprite):
@@ -1124,7 +1041,6 @@ func move_unit_to_tile(target: Variant, new_tile: Vector2i) -> void:
     var tween := _start_move_tween(sprite, target, new_tile)
     if tween != null and tween.is_valid():
         await tween.finished
-
 
 func play_unit_animation(target: Variant, anim_name: String) -> void:
     var sprite := _get_unit_sprite(target)
@@ -1150,7 +1066,6 @@ func play_unit_animation(target: Variant, anim_name: String) -> void:
     _sync_character_sprites()
     queue_redraw()
 
-
 func _get_vfx_frames(vfx_key: String) -> SpriteFrames:
     if vfx_key == "" or not VFX_SPRITES.has(vfx_key):
         return null
@@ -1175,7 +1090,6 @@ func _get_vfx_frames(vfx_key: String) -> SpriteFrames:
     var cached: SpriteFrames = loaded_vfx[path]
     return cached
 
-
 func _pick_vfx_animation(frames: SpriteFrames, preferred: String = "play") -> String:
     if frames.has_animation(preferred) and frames.get_frame_count(preferred) > 0:
         return preferred
@@ -1184,13 +1098,11 @@ func _pick_vfx_animation(frames: SpriteFrames, preferred: String = "play") -> St
             return anim_name
     return ""
 
-
 func _get_unit_visual_center(target: Variant, fallback_tile: Vector2i) -> Vector2:
     var sprite := _get_unit_sprite(target)
     if is_instance_valid(sprite):
         return sprite.position + sprite.offset * sprite.scale
     return tile_center(fallback_tile) + Vector2(0.0, -20.0)
-
 
 func _is_unit_facing_left(target: Variant) -> bool:
     var sprite := _get_unit_sprite(target)
@@ -1200,11 +1112,9 @@ func _is_unit_facing_left(target: Variant) -> bool:
     var faces_left_default := bool(LEFT_FACING_SPRITES.get(unit_name, false))
     return sprite.flip_h != faces_left_default
 
-
 func _get_facing_offset(target: Variant, base_offset: Vector2) -> Vector2:
     var x_sign := -1.0 if _is_unit_facing_left(target) else 1.0
     return Vector2(base_offset.x * x_sign, base_offset.y)
-
 
 func _spawn_vfx_sprite(frames: SpriteFrames, world_pos: Vector2, vfx_scale: Vector2) -> AnimatedSprite2D:
     var fx := AnimatedSprite2D.new()
@@ -1215,7 +1125,6 @@ func _spawn_vfx_sprite(frames: SpriteFrames, world_pos: Vector2, vfx_scale: Vect
     fx.sprite_frames = frames
     vfx_container.add_child(fx)
     return fx
-
 
 func spawn_oneshot_frames(
     frames: SpriteFrames,
@@ -1237,7 +1146,6 @@ func spawn_oneshot_frames(
     fx.flip_h = flip_h
     fx.animation_finished.connect(fx.queue_free, CONNECT_ONE_SHOT)
     fx.play(chosen_anim)
-
 
 func play_oneshot_frames(
     frames: SpriteFrames,
@@ -1262,7 +1170,6 @@ func play_oneshot_frames(
     if is_instance_valid(fx):
         fx.queue_free()
 
-
 func play_oneshot_vfx(
     vfx_key: String,
     world_pos: Vector2,
@@ -1274,7 +1181,6 @@ func play_oneshot_vfx(
     if frames == null:
         return
     await play_oneshot_frames(frames, world_pos, vfx_scale, flip_h, anim_name)
-
 
 func play_projectile_vfx(
     vfx_key: String,
@@ -1312,26 +1218,37 @@ func play_projectile_vfx(
     if not is_instance_valid(proj):
         return
 
-    # Fire impact animation non-blocking so hurt plays immediately on contact
-    if frames.has_animation("impact") and frames.get_frame_count("impact") > 0:
-        proj.rotation = 0.0
-        frames.set_animation_loop("impact", false)
-        proj.animation_finished.connect(proj.queue_free, CONNECT_ONE_SHOT)
-        proj.play("impact")
-    else:
-        proj.queue_free()
-
+	# Play the impact effect without waiting for it to finish.
+	if frames.has_animation("impact") and frames.get_frame_count("impact") > 0:
+		proj.rotation = 0.0
+		frames.set_animation_loop("impact", false)
+		proj.animation_finished.connect(proj.queue_free, CONNECT_ONE_SHOT)
+		proj.play("impact")
+	else:
+		proj.queue_free()
 
 func play_attack_sequence(
-    attacker: Variant,
-    defender: Variant,
-    from_tile: Vector2i,
-    to_tile: Vector2i
+	attacker: Variant,
+	defender: Variant,
+	from_tile: Vector2i,
+	to_tile: Vector2i,
+	play_player_sound: bool = false,
+	powerful_sound: bool = false
 ) -> void:
-    var attacker_key := _get_unit_name(attacker).strip_edges().to_lower()
-    if not ATTACK_EFFECTS.has(attacker_key):
-        await play_unit_animation(attacker, "attack")
-        return
+	var attacker_key := _get_unit_name(attacker).strip_edges().to_lower()
+	var is_rose := attacker_key == "rose"
+	var rose_element := _get_rose_weapon_element() if is_rose else ""
+
+	if attacker_key in ["imp", "archer-kind"]:
+		_play_attack_audio("monster")
+	elif attacker_key in ["lusus brute", "ogre", "basilisk"]:
+		_play_attack_audio("large_monster")
+
+	if not ATTACK_EFFECTS.has(attacker_key):
+		await _play_attack_animation_with_sound(attacker, play_player_sound, powerful_sound)
+		if is_rose:
+			_play_rose_element_impact(rose_element, powerful_sound)
+		return
 
     var cfg: Dictionary = ATTACK_EFFECTS[attacker_key]
     var effect_type := str(cfg.get("type", ""))
@@ -1347,29 +1264,23 @@ func play_attack_sequence(
             var i_offset: Vector2 = cfg.get("impact_offset", Vector2.ZERO)
             var impact_frames := _get_vfx_frames(impact_vfx)
 
-            if impact_frames != null:
-                spawn_oneshot_frames(impact_frames, defender_center + i_offset, vfx_scale)
-                await get_tree().create_timer(0.1).timeout # Adjust to match your explosion's blast frame
-            else:
-                var fallback_anim := str(cfg.get("fallback_attacker_anim", ""))
-                var attacker_sprite := _get_unit_sprite(attacker)
-                if (
-                    fallback_anim != ""
-                    and is_instance_valid(attacker_sprite)
-                    and attacker_sprite.sprite_frames != null
-                    and attacker_sprite.sprite_frames.has_animation(fallback_anim)
-                    and attacker_sprite.sprite_frames.get_frame_count(fallback_anim) > 0
-                ):
-                    spawn_oneshot_frames(
-                        attacker_sprite.sprite_frames,
-                        defender_center + i_offset,
-                        vfx_scale,
-                        false,
-                        fallback_anim
-                    )
+			if impact_frames != null:
+				spawn_oneshot_frames(impact_frames, defender_center + i_offset, vfx_scale)
+				await get_tree().create_timer(0.1).timeout
+			else:
+				var fallback_anim := str(cfg.get("fallback_attacker_anim", ""))
+				var attacker_sprite := _get_unit_sprite(attacker)
+				if (fallback_anim != "" and is_instance_valid(attacker_sprite) and attacker_sprite.sprite_frames != null and attacker_sprite.sprite_frames.has_animation(fallback_anim) and attacker_sprite.sprite_frames.get_frame_count(fallback_anim) > 0):
+					spawn_oneshot_frames(attacker_sprite.sprite_frames, defender_center + i_offset, vfx_scale, false, fallback_anim)
 
-        "projectile":
-            await play_unit_animation(attacker, "attack")
+			# Sound is tied to the completed attack animation, not the VFX resource.
+			if is_rose:
+				_play_rose_element_impact(rose_element, powerful_sound)
+			else:
+				_play_player_attack_sound(play_player_sound, powerful_sound)
+
+		"projectile":
+			await play_unit_animation(attacker, "attack")
 
             var proj_vfx := str(cfg.get("projectile_vfx", ""))
             var s_offset := _get_facing_offset(
@@ -1379,14 +1290,8 @@ func play_attack_sequence(
             var speed := float(cfg.get("projectile_speed", 360.0))
             var p_faces_left := bool(cfg.get("projectile_faces_left", false))
 
-            await play_projectile_vfx(
-                proj_vfx,
-                attacker_center + s_offset,
-                defender_center,
-                speed,
-                vfx_scale,
-                p_faces_left
-            )
+			await play_projectile_vfx(proj_vfx, attacker_center + s_offset, defender_center, speed, vfx_scale, p_faces_left)
+			_play_player_attack_sound(play_player_sound, powerful_sound)
 
             var extra_impact := str(cfg.get("impact_vfx", ""))
             if extra_impact != "":
@@ -1394,8 +1299,87 @@ func play_attack_sequence(
                 if extra_frames != null:
                     spawn_oneshot_frames(extra_frames, defender_center, vfx_scale)
 
-        _:
-            await play_unit_animation(attacker, "attack")
+		_:
+			await _play_attack_animation_with_sound(attacker, play_player_sound, powerful_sound)
+
+
+func _get_rose_weapon_element() -> String:
+	if not is_instance_valid(battle):
+		return "energy"
+	var weapon: Dictionary = WeaponManager.get_equipped_weapon("Rose")
+	var element := str(weapon.get("element", "energy")).to_lower()
+	if element not in ["energy", "earth", "fire"]:
+		element = "energy"
+	return element
+
+
+func _get_rose_weapon_ability() -> String:
+	var weapon: Dictionary = WeaponManager.get_equipped_weapon("Rose")
+	return str(weapon.get("ability", "energy_bolt"))
+
+
+func _play_rose_element_impact(element: String, is_special: bool) -> void:
+	if not is_special:
+		AudioManager.play_spell_cast()
+		return
+	if _get_rose_weapon_ability() == "quick_cast":
+		_play_attack_audio("fast")
+		return
+	var sound_key := element if element in ["energy", "earth", "fire"] else "energy"
+	_play_attack_audio(sound_key)
+
+
+func _play_attack_audio(sound_key: String) -> void:
+	if not ATTACK_AUDIO.has(sound_key):
+		return
+	var audio_path := str(ATTACK_AUDIO[sound_key])
+	if not ResourceLoader.exists(audio_path):
+		push_warning("Attack sound not found: " + audio_path)
+		return
+	var stream := load(audio_path) as AudioStream
+	if stream == null:
+		push_warning("Attack sound could not be loaded: " + audio_path)
+		return
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.volume_db = -2.0
+	add_child(player)
+	player.finished.connect(player.queue_free, CONNECT_ONE_SHOT)
+	player.play()
+
+
+func _play_player_attack_sound(should_play: bool, powerful: bool) -> void:
+	if not should_play:
+		return
+	if powerful:
+		AudioManager.play_powerful_attack()
+	else:
+		AudioManager.play_normal_attack()
+
+
+func _play_attack_animation_with_sound(attacker: Variant, should_play_sound: bool, powerful_sound: bool) -> void:
+	var sprite := _get_unit_sprite(attacker)
+	if not is_instance_valid(sprite) or sprite.sprite_frames == null:
+		return
+	if not sprite.sprite_frames.has_animation("attack") or sprite.sprite_frames.get_frame_count("attack") == 0:
+		return
+	animating_units[attacker] = true
+	sprite.sprite_frames.set_animation_loop("attack", false)
+	sprite.play("attack")
+	var impact_frame := maxi(0, sprite.sprite_frames.get_frame_count("attack") - 1)
+	while is_instance_valid(sprite) and sprite.animation == "attack" and sprite.frame < impact_frame:
+		await sprite.frame_changed
+	if is_instance_valid(sprite):
+		_play_player_attack_sound(should_play_sound, powerful_sound)
+		if sprite.is_playing():
+			await sprite.animation_finished
+	animating_units.erase(attacker)
+	if is_instance_valid(sprite) and sprite.sprite_frames != null:
+		var idle_anim := _pick_idle_animation(sprite.sprite_frames)
+		if idle_anim != "":
+			sprite.play(idle_anim)
+	_sync_character_sprites()
+	queue_redraw()
 
 
 func _sync_character_sprites() -> void:

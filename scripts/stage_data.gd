@@ -4,6 +4,9 @@ const SAVE_PATH := "user://stage_progress.cfg"
 const TOTAL_STAGES := 20
 
 var unlocked_stage: int = 0
+var battle_tutorial_completed: bool = false
+var gacha_tutorial_completed: bool = false
+var tutorial_completed: bool = false
 var stages: Array[Dictionary] = []
 var map_rng := RandomNumberGenerator.new()
 
@@ -120,6 +123,41 @@ func regenerate_stage_map(stage_index: int) -> int:
     return new_seed
 
 
+func has_completed_battle_tutorial() -> bool:
+	return battle_tutorial_completed
+
+
+func complete_battle_tutorial() -> void:
+	battle_tutorial_completed = true
+	_update_tutorial_completion()
+	save_progress()
+
+
+func has_completed_gacha_tutorial() -> bool:
+	return gacha_tutorial_completed
+
+
+func complete_gacha_tutorial() -> void:
+	gacha_tutorial_completed = true
+	_update_tutorial_completion()
+	save_progress()
+
+
+func has_completed_tutorial() -> bool:
+	return tutorial_completed
+
+
+func _update_tutorial_completion() -> void:
+	tutorial_completed = battle_tutorial_completed and gacha_tutorial_completed
+
+
+func reset_tutorial_progress() -> void:
+	battle_tutorial_completed = false
+	gacha_tutorial_completed = false
+	tutorial_completed = false
+	save_progress()
+
+
 func is_stage_unlocked(stage_index: int) -> bool:
     return stage_index >= 0 and stage_index <= unlocked_stage
 
@@ -133,8 +171,11 @@ func unlock_next_stage(completed_stage_index: int) -> void:
 
 
 func save_progress() -> void:
-    var config := ConfigFile.new()
-    config.set_value("progress", "unlocked_stage", unlocked_stage)
+	var config := ConfigFile.new()
+	config.set_value("progress", "unlocked_stage", unlocked_stage)
+	config.set_value("progress", "battle_tutorial_completed", battle_tutorial_completed)
+	config.set_value("progress", "gacha_tutorial_completed", gacha_tutorial_completed)
+	config.set_value("progress", "tutorial_completed", tutorial_completed)
 
     # Save each stage's map seed so its board stays the same.
     for i in range(stages.size()):
@@ -149,16 +190,18 @@ func load_progress() -> void:
     var config := ConfigFile.new()
     var error := config.load(SAVE_PATH)
 
-    if error != OK:
-        unlocked_stage = 0
-        save_progress()
-        return
-
-    unlocked_stage = clampi(
-        int(config.get_value("progress", "unlocked_stage", 0)),
-        0,
-        TOTAL_STAGES - 1
-    )
+	if error != OK:
+		unlocked_stage = 0
+		battle_tutorial_completed = false
+		gacha_tutorial_completed = false
+		tutorial_completed = false
+		save_progress()
+		return
+	unlocked_stage = clampi(int(config.get_value("progress", "unlocked_stage", 0)), 0, TOTAL_STAGES - 1)
+	var old_tutorial_completed: bool = bool(config.get_value("progress", "tutorial_completed", false))
+	battle_tutorial_completed = bool(config.get_value("progress", "battle_tutorial_completed", old_tutorial_completed))
+	gacha_tutorial_completed = bool(config.get_value("progress", "gacha_tutorial_completed", old_tutorial_completed))
+	tutorial_completed = battle_tutorial_completed and gacha_tutorial_completed
 
     # Load saved map seeds. Older save files get new random seeds once.
     for i in range(stages.size()):
@@ -170,6 +213,15 @@ func load_progress() -> void:
     save_progress()
 
 
+func unlock_all_stages() -> void:
+	unlocked_stage = TOTAL_STAGES - 1
+	save_progress()
+	print("StageData: All %d stages unlocked." % TOTAL_STAGES)
+
+
 func reset_progress() -> void:
-    unlocked_stage = 0
-    save_progress()
+	unlocked_stage = 0
+	battle_tutorial_completed = false
+	gacha_tutorial_completed = false
+	tutorial_completed = false
+	save_progress()

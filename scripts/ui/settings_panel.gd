@@ -17,7 +17,7 @@ var available_resolutions: Array[Vector2i] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	custom_minimum_size = Vector2(430, 0)
+	custom_minimum_size = Vector2(520, 590)
 	_build_ui()
 	_load_settings()
 
@@ -99,7 +99,7 @@ func _load_settings() -> void:
 	music_slider.value = float(config.get_value("audio", "music", 1.0))
 	sfx_slider.value = float(config.get_value("audio", "sfx", 1.0))
 
-	# Keep the current display mode unless the player saved a choice.
+	# Use the saved display mode if one exists.
 	if error == OK and config.has_section_key("display", "fullscreen"):
 		var fullscreen := bool(config.get_value("display", "fullscreen", false))
 		display_option.select(1 if fullscreen else 0)
@@ -130,8 +130,13 @@ func _set_bus_volume(bus_name: String, value: float) -> void:
 	AudioServer.set_bus_volume_db(bus_index, linear_to_db(maxf(value, 0.001)))
 
 func _on_display_selected(index: int) -> void:
-	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if index == 1 else DisplayServer.WINDOW_MODE_WINDOWED
+	var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_FULLSCREEN if index == 1 else DisplayServer.WINDOW_MODE_WINDOWED
 	DisplayServer.window_set_mode(mode)
+
+	# Switch to windowed mode before changing the window size.
+	if mode == DisplayServer.WINDOW_MODE_WINDOWED and resolution_option.selected >= 0:
+		_apply_windowed_resolution(resolution_option.selected)
+
 	_save_settings()
 
 func _get_available_resolutions() -> void:
@@ -160,7 +165,6 @@ func _get_available_resolutions() -> void:
 		return a.x * a.y > b.x * b.y
 	)
 
-
 func _fill_resolution_list() -> void:
 	resolution_option.clear()
 
@@ -170,17 +174,30 @@ func _fill_resolution_list() -> void:
 	if resolution_option.item_count > 0:
 		resolution_option.select(0)
 
-
 func _on_resolution_selected(index: int) -> void:
 	if index < 0 or index >= available_resolutions.size():
 		return
 
-	# Fullscreen uses the monitor's native display mode.
-	# Resolution changes apply while the game is windowed.
-	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED:
-		DisplayServer.window_set_size(available_resolutions[index])
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		display_option.select(0)
 
+	_apply_windowed_resolution(index)
 	_save_settings()
+
+func _apply_windowed_resolution(index: int) -> void:
+	if index < 0 or index >= available_resolutions.size():
+		return
+
+	var target_size: Vector2i = available_resolutions[index]
+	DisplayServer.window_set_size(target_size)
+
+	# Center the window after resizing it.
+	var screen: int = DisplayServer.window_get_current_screen()
+	var screen_position: Vector2i = DisplayServer.screen_get_position(screen)
+	var screen_size: Vector2i = DisplayServer.screen_get_size(screen)
+	var centered_position: Vector2i = screen_position + (screen_size - target_size) / 2
+	DisplayServer.window_set_position(centered_position)
 
 func _apply_all_settings() -> void:
 	_apply_audio()
@@ -190,7 +207,7 @@ func _save_settings() -> void:
 	config.set_value("audio", "master", master_slider.value)
 	config.set_value("audio", "music", music_slider.value)
 	config.set_value("audio", "sfx", sfx_slider.value)
-	config.set_value("display", "fullscreen", display_option.selected == 1)
+	config.set_value("display", "fullscreen", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if resolution_option.selected >= 0:
 		config.set_value("display", "resolution", resolution_option.get_item_text(resolution_option.selected))
 	var error := config.save(SETTINGS_PATH)

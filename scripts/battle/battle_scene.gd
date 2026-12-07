@@ -78,6 +78,8 @@ var ui_layer: CanvasLayer
 
 var title_label: Label
 var info_label: Label
+var player_hp_bar: ProgressBar
+var hp_warning_label: Label
 var turn_label: Label
 var action_status_label: Label
 var message_label: Label
@@ -93,8 +95,16 @@ var stats_button: Button
 var stats_menu: Control
 var pause_menu: Control
 
+var enemy_panel: PanelContainer
+var enemy_name_label: Label
+var enemy_health_label: Label
+var enemy_hp_bar: ProgressBar
+var player_portrait_label: Label
+var player_name_label: Label
+var player_health_text: Label
+var player_level_label: Label
+
 # First battle tutorial
-const BATTLE_TUTORIAL_SAVE_PATH := "user://battle_tutorial.cfg"
 var tutorial_panel: PanelContainer
 var tutorial_title: Label
 var tutorial_text: Label
@@ -110,6 +120,7 @@ var obstacle_color := Color("#2c2734")
 
 var setup_complete := false
 var stage_was_selected := false
+var is_first_battle_tutorial := false
 
 
 func _ready() -> void:
@@ -197,8 +208,8 @@ func fit_camera() -> void:
     var board_width := float(map_columns + map_rows) * 32.0
     var board_height := float(map_columns + map_rows) * 16.0
 
-    var available_width := maxf(320.0, view.x - 80.0)
-    var available_height := maxf(240.0, view.y - 220.0)
+	var available_width := maxf(320.0, view.x - 80.0)
+	var available_height := maxf(240.0, view.y - 165.0)
 
     var zoom_x := available_width / board_width
     var zoom_y := available_height / board_height
@@ -235,11 +246,12 @@ func setup_stage(selected_stage: Variant) -> void:
 
     stage_was_selected = true
 
-    stage_index = int(selected_stage.get("stage_index", 0))
-    stage_name = str(selected_stage.get("name", "BATTLE"))
-    level_name = str(selected_stage.get("level_name", "UNKNOWN LEVEL"))
-    terrain = str(selected_stage.get("terrain", "ruins"))
-    enemy_name = str(selected_stage.get("enemy", "Imp"))
+	stage_index = int(selected_stage.get("stage_index", 0))
+	is_first_battle_tutorial = stage_index == 0 and not StageData.has_completed_battle_tutorial()
+	stage_name = str(selected_stage.get("name", "BATTLE"))
+	level_name = str(selected_stage.get("level_name", "UNKNOWN LEVEL"))
+	terrain = str(selected_stage.get("terrain", "ruins"))
+	enemy_name = str(selected_stage.get("enemy", "Imp"))
 
     difficulty = maxi(
         1,
@@ -274,8 +286,19 @@ func setup_stage(selected_stage: Variant) -> void:
 
     is_boss_stage = bool(selected_stage.get("is_boss", false))
 
-    stage_completed = false
-    player_tile = Vector2i(2, 2)
+	if is_first_battle_tutorial:
+		enemy_name = "Imp"
+		difficulty = 1
+		enemy_count = 2
+		obstacle_density = 0.0
+		is_boss_stage = false
+
+	# Every stage uses its zone's soundtrack, including the fourth stage.
+	var zone_number := clampi(int(stage_index / 4) + 1, 1, 5)
+	MusicManager.play_zone_music(zone_number)
+
+	stage_completed = false
+	player_tile = Vector2i(2, 2)
 
     player_moved = false
     player_attacked = false
@@ -290,13 +313,15 @@ func setup_stage(selected_stage: Variant) -> void:
 
     apply_character_stats(true)
 
-    if is_instance_valid(board):
-        set_terrain_style()
-        generate_battlefield()
-        update_interface()
-        fit_camera()
-        queue_redraw()
-        call_deferred("_start_battle_tutorial_if_needed")
+	if is_instance_valid(board):
+		set_terrain_style()
+		generate_battlefield()
+		if is_first_battle_tutorial:
+			_apply_first_battle_tutorial_enemy_stats()
+		update_interface()
+		fit_camera()
+		queue_redraw()
+		call_deferred("_start_battle_tutorial_if_needed")
 
 
 func setup_character(character_name: String) -> void:
@@ -374,14 +399,13 @@ func apply_character_stats(heal_to_full: bool = false) -> void:
         weapon_bonuses.get("ability", "none")
     )
 
-    if heal_to_full:
-        player_health = player_max_health
-    else:
-        player_health = clampi(
-            player_health,
-            0,
-            player_max_health
-        )
+	player_dodge_chance = clampf(player_dodge_chance, 0.0, 75.0)
+	player_critical_chance = clampf(player_critical_chance, 0.0, 75.0)
+
+	if heal_to_full:
+		player_health = player_max_health
+	else:
+		player_health = clampi(player_health, 0, player_max_health)
 
 
 func get_stats_menu_data() -> Dictionary:
@@ -830,141 +854,100 @@ func build_interface() -> void:
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
     ui_layer.add_child(root)
 
-    var top := VBoxContainer.new()
-    top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-    top.offset_left = 16
-    top.offset_right = -16
-    top.offset_top = 10
-    top.offset_bottom = 90
-    top.add_theme_constant_override("separation", 2)
-    root.add_child(top)
+	var top := VBoxContainer.new()
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 16
+	top.offset_right = -16
+	top.offset_top = 10
+	top.offset_bottom = 90
+	top.add_theme_constant_override("separation", 2)
+	root.add_child(top)
 
-    title_label = Label.new()
-    title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title_label.add_theme_font_size_override("font_size", 24)
-    top.add_child(title_label)
+	title_label = Label.new()
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.add_theme_font_size_override("font_size", 24)
+	top.add_child(title_label)
+	info_label = Label.new()
+	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.add_child(info_label)
+	turn_label = Label.new()
+	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	turn_label.add_theme_font_size_override("font_size", 18)
+	top.add_child(turn_label)
+	action_status_label = Label.new()
+	action_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_status_label.add_theme_font_size_override("font_size", 13)
+	action_status_label.add_theme_color_override("font_color", Color("#aeb6c4"))
+	top.add_child(action_status_label)
 
-    info_label = Label.new()
-    info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    top.add_child(info_label)
+	var bottom := VBoxContainer.new()
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_left = 12
+	bottom.offset_right = -12
+	bottom.offset_top = -108
+	bottom.offset_bottom = -10
+	bottom.add_theme_constant_override("separation", 5)
+	root.add_child(bottom)
+	message_label = Label.new()
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bottom.add_child(message_label)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 10)
+	bottom.add_child(buttons)
+	move_button = make_button("MOVE", buttons, on_move_pressed)
+	attack_button = make_button("ATTACK", buttons, attack)
+	end_turn_button = make_button("END TURN", buttons, enemy_turn)
+	back_button = make_button("BACK TO STAGES", buttons, return_to_stages)
+	stats_button = make_button("STATS", buttons, toggle_stats_panel)
 
-    turn_label = Label.new()
-    turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    turn_label.add_theme_font_size_override("font_size", 18)
-    top.add_child(turn_label)
+	# Weapon ability panel on the right side of the screen.
+	special_panel = PanelContainer.new()
+	special_panel.name = "WeaponAbilityPanel"
+	special_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	special_panel.offset_left = -202
+	special_panel.offset_right = -18
+	special_panel.offset_top = -58
+	special_panel.offset_bottom = 58
+	special_panel.visible = false
+	special_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var special_panel_style := StyleBoxFlat.new()
+	special_panel_style.bg_color = Color("#242033")
+	special_panel_style.border_color = Color("#9b79d4")
+	special_panel_style.set_border_width_all(2)
+	special_panel_style.set_corner_radius_all(12)
+	special_panel_style.content_margin_left = 10
+	special_panel_style.content_margin_right = 10
+	special_panel_style.content_margin_top = 8
+	special_panel_style.content_margin_bottom = 8
+	special_panel.add_theme_stylebox_override("panel", special_panel_style)
+	root.add_child(special_panel)
+	var special_layout := VBoxContainer.new()
+	special_layout.add_theme_constant_override("separation", 5)
+	special_panel.add_child(special_layout)
+	var special_heading := Label.new()
+	special_heading.text = "EQUIPPED ABILITY"
+	special_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	special_heading.add_theme_font_size_override("font_size", 11)
+	special_heading.add_theme_color_override("font_color", Color("#c6b3e8"))
+	special_layout.add_child(special_heading)
+	special_button = make_button("SPECIAL", special_layout, start_weapon_ability)
+	special_button.custom_minimum_size = Vector2(158, 48)
+	special_button.add_theme_font_size_override("font_size", 14)
+	style_special_button(special_button)
 
-    action_status_label = Label.new()
-    action_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    action_status_label.add_theme_font_size_override("font_size", 13)
-    action_status_label.add_theme_color_override("font_color", Color("#aeb6c4"))
-    top.add_child(action_status_label)
-
-    var bottom := VBoxContainer.new()
-    bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-    bottom.offset_left = 12
-    bottom.offset_right = -12
-    bottom.offset_top = -108
-    bottom.offset_bottom = -10
-    bottom.add_theme_constant_override("separation", 5)
-    root.add_child(bottom)
-
-    message_label = Label.new()
-    message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    bottom.add_child(message_label)
-
-    var buttons := HBoxContainer.new()
-    buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-    buttons.add_theme_constant_override("separation", 10)
-    bottom.add_child(buttons)
-
-    move_button = make_button(
-        "MOVE",
-        buttons,
-        on_move_pressed
-    )
-
-    attack_button = make_button(
-        "ATTACK",
-        buttons,
-        attack
-    )
-
-    end_turn_button = make_button(
-        "END TURN",
-        buttons,
-        enemy_turn
-    )
-
-    back_button = make_button(
-        "BACK TO STAGES",
-        buttons,
-        return_to_stages
-    )
-
-    stats_button = make_button(
-        "STATS",
-        buttons,
-        toggle_stats_panel
-    )
-
-    # Weapon ability panel on the right side of the screen.
-    special_panel = PanelContainer.new()
-    special_panel.name = "WeaponAbilityPanel"
-    special_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-    special_panel.offset_left = -202
-    special_panel.offset_right = -18
-    special_panel.offset_top = -58
-    special_panel.offset_bottom = 58
-    special_panel.visible = false
-    special_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-
-    var special_panel_style := StyleBoxFlat.new()
-    special_panel_style.bg_color = Color("#242033")
-    special_panel_style.border_color = Color("#9b79d4")
-    special_panel_style.set_border_width_all(2)
-    special_panel_style.set_corner_radius_all(12)
-    special_panel_style.content_margin_left = 10
-    special_panel_style.content_margin_right = 10
-    special_panel_style.content_margin_top = 8
-    special_panel_style.content_margin_bottom = 8
-    special_panel.add_theme_stylebox_override("panel", special_panel_style)
-    root.add_child(special_panel)
-
-    var special_layout := VBoxContainer.new()
-    special_layout.add_theme_constant_override("separation", 5)
-    special_panel.add_child(special_layout)
-
-    var special_heading := Label.new()
-    special_heading.text = "EQUIPPED ABILITY"
-    special_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    special_heading.add_theme_font_size_override("font_size", 11)
-    special_heading.add_theme_color_override("font_color", Color("#c6b3e8"))
-    special_layout.add_child(special_heading)
-
-    special_button = make_button(
-        "SPECIAL",
-        special_layout,
-        start_weapon_ability
-    )
-    special_button.custom_minimum_size = Vector2(158, 48)
-    special_button.add_theme_font_size_override("font_size", 14)
-    special_button.add_theme_font_size_override("font_size", 14)
-    style_special_button(special_button)
-
+	special_panel = PanelContainer.new()
+	special_panel.visible = false
+	root.add_child(special_panel)
 
     _build_battle_tutorial_ui()
 
-    stats_menu = StatsMenuScript.new()
-    stats_menu.name = "BattleStatsMenu"
-    root.add_child(stats_menu)
-
-    stats_menu.configure(
-        selected_character,
-        get_stats_menu_data()
-    )
-
-    stats_menu.stats_changed.connect(on_stats_changed)
+	stats_menu = StatsMenuScript.new()
+	stats_menu.name = "BattleStatsMenu"
+	root.add_child(stats_menu)
+	stats_menu.configure(selected_character, get_stats_menu_data())
+	stats_menu.stats_changed.connect(on_stats_changed)
 
 
 func make_button(
@@ -1057,110 +1040,68 @@ func update_interface() -> void:
     if not is_instance_valid(title_label):
         return
 
-    title_label.text = "LEVEL: %s  |  %s" % [
-        level_name,
-        stage_name
-    ]
+	if not is_instance_valid(title_label):
+		return
 
-    title_label.add_theme_color_override(
-        "font_color",
-        Color("#f0e5f0")
-    )
-
-    info_label.text = (
-		"%s  |  LV %d  |  %d/%d HP  |  ATK %d  |  "
-        + "ENEMIES %d/%d  |  DIFFICULTY %d"
-    ) % [
-        selected_character.to_upper(),
-        CharacterProgression.get_level(selected_character),
-        player_health,
-        player_max_health,
-        player_attack,
-        count_living_enemies(),
-        enemies.size(),
-        difficulty
-    ]
-
-    if is_player_turn:
-        turn_label.text = "PLAYER TURN"
-    else:
-        var active_name := "ENEMY TURN"
-        if active_enemy_index >= 0 and active_enemy_index < enemies.size():
-            var active_unit := enemies[active_enemy_index]["unit"] as EnemyBase
-            if active_unit != null:
-                active_name = "%s'S TURN" % active_unit.display_name.to_upper()
-        turn_label.text = active_name
-    turn_label.add_theme_color_override(
-        "font_color",
-        Color("#62d6a0") if is_player_turn else Color("#ed6474")
-    )
-
-    var move_text := "MOVE USED" if player_moved else "MOVE READY"
-    var attack_text := "ATTACK USED" if player_attacked else "ATTACK READY"
-    action_status_label.text = "%s     |     %s" % [move_text, attack_text]
-
-    move_button.disabled = battle_over or not is_player_turn or player_moved
-
-    attack_button.disabled = (
-        battle_over
-        or not is_player_turn
-        or player_attacked
-        or get_adjacent_enemy_index() == -1
-    )
-
-    var has_special := (
-        player_weapon_ability != "none"
-        and not player_weapon_ability.is_empty()
-    )
-
-    special_panel.visible = has_special
-
-    if has_special:
-        special_button.text = get_weapon_ability_name().to_upper()
-        special_button.disabled = (
-            battle_over
-            or not is_player_turn
-            or player_attacked
-            or special_used
-            or get_adjacent_enemy_index() == -1
-        )
-    end_turn_button.disabled = battle_over or not is_player_turn
-    stats_button.disabled = false
-
-    queue_redraw()
+	title_label.text = "LEVEL: %s  |  %s" % [level_name, stage_name]
+	title_label.add_theme_color_override("font_color", Color("#f0e5f0"))
+	info_label.text = "%s  |  LV %d  |  %d/%d HP  |  ATK %d  |  ENEMIES %d/%d  |  DIFFICULTY %d" % [selected_character.to_upper(), CharacterProgression.get_level(selected_character), player_health, player_max_health, player_attack, count_living_enemies(), enemies.size(), difficulty]
+	if is_player_turn:
+		turn_label.text = "PLAYER TURN"
+	else:
+		var active_name := "ENEMY TURN"
+		if active_enemy_index >= 0 and active_enemy_index < enemies.size():
+			var active_unit := enemies[active_enemy_index]["unit"] as EnemyBase
+			if active_unit != null:
+				active_name = "%s'S TURN" % active_unit.display_name.to_upper()
+		turn_label.text = active_name
+	turn_label.add_theme_color_override("font_color", Color("#62d6a0") if is_player_turn else Color("#ed6474"))
+	var move_text := "MOVE USED" if player_moved else "MOVE READY"
+	var attack_text := "ATTACK USED" if player_attacked else "ATTACK READY"
+	action_status_label.text = "%s     |     %s" % [move_text, attack_text]
+	move_button.disabled = battle_over or not is_player_turn or player_moved
+	attack_button.disabled = battle_over or not is_player_turn or player_attacked or get_adjacent_enemy_index() == -1
+	var has_special := player_weapon_ability != "none" and not player_weapon_ability.is_empty()
+	special_panel.visible = has_special
+	if has_special:
+		special_button.text = get_weapon_ability_name().to_upper()
+		special_button.disabled = battle_over or not is_player_turn or player_attacked or special_used or get_adjacent_enemy_index() == -1
+	end_turn_button.disabled = battle_over or not is_player_turn
+	stats_button.disabled = false
+	queue_redraw()
 
 
 # First battle tutorial
 
 func _battle_tutorial_is_complete() -> bool:
-    var config := ConfigFile.new()
-    var error := config.load(BATTLE_TUTORIAL_SAVE_PATH)
-
-    if error != OK:
-        return false
-
-    return bool(config.get_value("tutorial", "battle_completed", false))
+	return StageData.has_completed_battle_tutorial()
 
 
 func _save_battle_tutorial_complete() -> void:
-    var config := ConfigFile.new()
-    config.set_value("tutorial", "battle_completed", true)
-    var error := config.save(BATTLE_TUTORIAL_SAVE_PATH)
-
-    if error != OK:
-        push_warning("Could not save battle tutorial progress.")
+	StageData.complete_battle_tutorial()
 
 
 func _start_battle_tutorial_if_needed() -> void:
     if not stage_was_selected or battle_over:
         return
 
-    if _battle_tutorial_is_complete():
-        return
+	if stage_index != 0 or StageData.has_completed_battle_tutorial():
+		return
 
     tutorial_active = true
     tutorial_step = 0
     _update_battle_tutorial()
+
+
+func _apply_first_battle_tutorial_enemy_stats() -> void:
+	for enemy_data in enemies:
+		var unit := enemy_data.get("unit") as EnemyBase
+		if unit == null:
+			continue
+
+		unit.max_health = 40
+		unit.health = 40
+		unit.attack_damage = 5
 
 
 func _build_battle_tutorial_ui() -> void:
@@ -1168,50 +1109,46 @@ func _build_battle_tutorial_ui() -> void:
     if not is_instance_valid(root):
         return
 
-    tutorial_panel = PanelContainer.new()
-    tutorial_panel.name = "BattleTutorialPanel"
-    # Keep the tutorial card to the left of the battlefield so it never
-    # covers the tiles the player needs to click.
-    tutorial_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-    tutorial_panel.offset_left = 18
-    tutorial_panel.offset_right = 358
-    tutorial_panel.offset_top = 150
-    tutorial_panel.offset_bottom = 315
-    tutorial_panel.visible = false
-    tutorial_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-
-    var panel_style := StyleBoxFlat.new()
-    panel_style.bg_color = Color("#211d24")
-    panel_style.border_color = Color("#c18a4a")
-    panel_style.set_border_width_all(2)
-    panel_style.set_corner_radius_all(4)
-    panel_style.content_margin_left = 16
-    panel_style.content_margin_right = 16
-    panel_style.content_margin_top = 12
-    panel_style.content_margin_bottom = 12
-    tutorial_panel.add_theme_stylebox_override("panel", panel_style)
-    root.add_child(tutorial_panel)
+	tutorial_panel = PanelContainer.new()
+	tutorial_panel.name = "BattleTutorialPanel"
+	# Keep the tutorial card to the left of the battlefield so it never covers the tiles the player needs to click.
+	tutorial_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	tutorial_panel.offset_left = 18
+	tutorial_panel.offset_right = 318
+	tutorial_panel.offset_top = 150
+	tutorial_panel.offset_bottom = 292
+	tutorial_panel.visible = false
+	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#211d24")
+	panel_style.border_color = Color("#c18a4a")
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(4)
+	panel_style.content_margin_left = 10
+	panel_style.content_margin_right = 10
+	panel_style.content_margin_top = 8
+	panel_style.content_margin_bottom = 8
+	tutorial_panel.add_theme_stylebox_override("panel", panel_style)
+	root.add_child(tutorial_panel)
 
     var layout := VBoxContainer.new()
     layout.add_theme_constant_override("separation", 8)
     tutorial_panel.add_child(layout)
 
-    tutorial_title = Label.new()
-    tutorial_title.add_theme_font_size_override("font_size", 18)
-    tutorial_title.add_theme_color_override("font_color", Color("#e4b45d"))
-    tutorial_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    layout.add_child(tutorial_title)
-
-    tutorial_text = Label.new()
-    tutorial_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    tutorial_text.custom_minimum_size = Vector2(0, 72)
-    tutorial_text.add_theme_font_size_override("font_size", 14)
-    tutorial_text.add_theme_color_override("font_color", Color("#eee7d8"))
-    layout.add_child(tutorial_text)
-
-    tutorial_next_button = make_button("CONTINUE", layout, _on_battle_tutorial_button_pressed)
-    tutorial_next_button.custom_minimum_size = Vector2(150, 38)
-    tutorial_next_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tutorial_title = Label.new()
+	tutorial_title.add_theme_font_size_override("font_size", 16)
+	tutorial_title.add_theme_color_override("font_color", Color("#e4b45d"))
+	tutorial_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(tutorial_title)
+	tutorial_text = Label.new()
+	tutorial_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tutorial_text.custom_minimum_size = Vector2(0, 54)
+	tutorial_text.add_theme_font_size_override("font_size", 12)
+	tutorial_text.add_theme_color_override("font_color", Color("#eee7d8"))
+	layout.add_child(tutorial_text)
+	tutorial_next_button = make_button("CONTINUE", layout, _on_battle_tutorial_button_pressed)
+	tutorial_next_button.custom_minimum_size = Vector2(130, 32)
+	tutorial_next_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 
 func _update_battle_tutorial() -> void:
@@ -1221,33 +1158,33 @@ func _update_battle_tutorial() -> void:
     tutorial_panel.visible = true
     tutorial_next_button.visible = false
 
-    match tutorial_step:
-        0:
-            tutorial_title.text = "BATTLE BASICS"
-            tutorial_text.text = "This is the battlefield. You can move once and make one attack on your turn. We'll go through each action now."
-            tutorial_next_button.text = "START"
-            tutorial_next_button.visible = true
-        1:
-            tutorial_title.text = "1 / MOVE"
-            tutorial_text.text = "Press MOVE, then click one of the blue highlighted tiles. Blue tiles show where your character can reach."
-        2:
-            tutorial_title.text = "2 / ATTACK"
-            tutorial_text.text = "Press ATTACK, then click an enemy highlighted in red. You must be within your weapon's attack range."
-        3:
-            tutorial_title.text = "3 / END YOUR TURN"
-            tutorial_text.text = "You've made your attack. Press END TURN to let each enemy take its turn. Your movement and attack become available again afterward."
-        4:
-            if player_weapon_ability == "none" or player_weapon_ability.is_empty():
-                tutorial_step = 5
-                _update_battle_tutorial()
-                return
-            tutorial_title.text = "4 / WEAPON SPECIAL"
-            tutorial_text.text = "Your weapon has %s. Press its purple ability button, then select an enemy in range. You can use this special once per battle." % get_weapon_ability_name()
-        5:
-            tutorial_title.text = "BATTLE TUTORIAL COMPLETE"
-            tutorial_text.text = "That's the combat loop. Defeated enemies drop 10 Grist each. Use Grist at your home base and return to the weapon terminal to collect more equipment."
-            tutorial_next_button.text = "FINISH"
-            tutorial_next_button.visible = true
+	match tutorial_step:
+		0:
+			tutorial_title.text = "BATTLE BASICS"
+			tutorial_text.text = "This is the battlefield. You can move once and make one attack on your turn. We'll go through each action now."
+			tutorial_next_button.text = "START"
+			tutorial_next_button.visible = true
+		1:
+			tutorial_title.text = "1 / MOVE"
+			tutorial_text.text = "Press MOVE, then click one of the blue highlighted tiles. Blue tiles show where your character can reach."
+		2:
+			tutorial_title.text = "2 / ATTACK"
+			tutorial_text.text = "Press ATTACK, then click an enemy highlighted in red. You must be within your weapon's attack range."
+		3:
+			tutorial_title.text = "3 / END YOUR TURN"
+			tutorial_text.text = "You've made your attack. Press END TURN to let each enemy take its turn. Your movement and attack become available again afterward."
+		4:
+			if player_weapon_ability == "none" or player_weapon_ability.is_empty():
+				tutorial_step = 5
+				_update_battle_tutorial()
+				return
+			tutorial_title.text = "4 / WEAPON SPECIAL"
+			tutorial_text.text = "Your weapon has %s. Press its purple ability button, then select an enemy in range. You can use this special once per battle." % get_weapon_ability_name()
+		5:
+			tutorial_title.text = "BATTLE TUTORIAL COMPLETE"
+			tutorial_text.text = "That's the combat loop. Each Imp drops 10 Grist. Return to your home base and use the Strife Deck to get your first weapon."
+			tutorial_next_button.text = "FINISH"
+			tutorial_next_button.visible = true
 
 
 func _on_battle_tutorial_button_pressed() -> void:
@@ -1297,9 +1234,13 @@ func _finish_battle_tutorial() -> void:
 # Input
 
 func _input(event: InputEvent) -> void:
-    if event is InputEventMouseButton:
-        if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-            zoom_camera(1.12)
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+		# DevMenu handles F1 itself; do not let battle controls consume it.
+		return
+
+	if event is InputEventMouseButton:
+		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom_camera(1.12)
 
         elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
             zoom_camera(0.89)
@@ -1385,13 +1326,13 @@ func _unhandled_input(event: InputEvent) -> void:
                 queue_redraw()
                 return
 
-            attack_mode = false
-            selected_enemy_index = clicked_enemy_index
-            combat.attack(clicked_enemy_index, using_weapon_ability)
-            using_weapon_ability = false
-            update_interface()
-            queue_redraw()
-            return
+			attack_mode = false
+			selected_enemy_index = clicked_enemy_index
+			combat.attack(clicked_enemy_index, using_weapon_ability)
+			using_weapon_ability = false
+			update_interface()
+			queue_redraw()
+			return
 
         if clicked_enemy_index != -1:
             selected_enemy_index = clicked_enemy_index

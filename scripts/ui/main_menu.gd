@@ -23,11 +23,12 @@ var button_tweens: Dictionary = {}
 var button_scales: Dictionary = {}
 
 func _ready() -> void:
-    new_game_button = find_child("NewGameButton", true, false) as Button
-    load_game_button = find_child("LoadGameButton", true, false) as Button
-    settings_button = find_child("SettingsButton", true, false) as Button
-    quit_button = find_child("QuitButton", true, false) as Button
-    status_label = find_child("StatusLabel", true, false) as Label
+	MusicManager.play_main_theme()
+	new_game_button = find_child("NewGameButton", true, false) as TextureButton
+	load_game_button = find_child("LoadGameButton", true, false) as TextureButton
+	settings_button = find_child("SettingsButton", true, false) as TextureButton
+	quit_button = find_child("QuitButton", true, false) as TextureButton
+	status_label = find_child("StatusLabel", true, false) as Label
 
     if new_game_button == null or load_game_button == null:
         push_error("MainMenu: NewGameButton or LoadGameButton is missing.")
@@ -139,7 +140,7 @@ func _animate_button(
         ANIMATION_SPEED
     )
 
-# Menu button actions.
+# Menu buttons.
 
 func _on_new_game_pressed() -> void:
     if status_label != null:
