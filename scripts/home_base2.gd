@@ -21,20 +21,20 @@ var gacha_menu: Control
 var ui_layer: CanvasLayer
 var menu_open: bool
 func _input(event: InputEvent) -> void:
-	$Control/Label.text=str(get_local_mouse_position())+"\\n"+str($Floor.local_to_map(get_local_mouse_position()))+"\\n"+str(occupied_slots)+'\\n'+str(state)
+    $Control/Label.text=str(get_local_mouse_position())+"\\n"+str($Floor.local_to_map(get_local_mouse_position()))+"\\n"+str(occupied_slots)+'\\n'+str(state)
 
-	# Press G in the home base to open the weapon gacha.
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_G and not menu_open and state == StatesEnum.IDLE:
-			_open_gacha_menu()
-			get_viewport().set_input_as_handled()
-			return
+    # Press G in the home base to open the weapon gacha.
+    if event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_G and not menu_open and state == StatesEnum.IDLE:
+            _open_gacha_menu()
+            get_viewport().set_input_as_handled()
+            return
 
-	if Input.is_action_just_pressed("escape"):
-		if menu_open:
-			_close_pause_menu()
-		else:
-			_open_pause_menu()
+    if Input.is_action_just_pressed("escape"):
+        if menu_open:
+            _close_pause_menu()
+        else:
+            _open_pause_menu()
 
 func _ready() -> void:
 	MusicManager.play_main_theme()
@@ -43,125 +43,124 @@ func _ready() -> void:
 	_create_ui_layer()
 	_create_pause_menu()
 	add_the_door()
-	
 func _process(delta: float) -> void:
-	
-	timer+=1
-	match state:
-		StatesEnum.PLACING:
-			$Floor/OccupiedTiles.visible=true
-			$Floor/PreviewTiles.visible=true
-			selected_piece.position=map.map_to_local(map.local_to_map(get_local_mouse_position()))
-			selected_piece.initial_tile=map.local_to_map(get_local_mouse_position())
-			selected_piece.update_occupied_tiles()
-			update_footprint_preview()
-			if Input.is_action_just_pressed("escape"):
-				selected_piece.queue_free()
-				selected_piece=null
-				state=StatesEnum.IDLE
-			if Input.is_action_just_pressed("left_click") and timer>10:
-				if is_furniture_placeable():
-					selected_piece.on_anchored()
-					furniture_list.append(selected_piece)
-					update_occupied_slots()
-					
-					selected_piece=null
-					
-					state=StatesEnum.IDLE
-				else:
-					$Control/Status.override("Occupied")
-		StatesEnum.REVISING:
-			if $Control/ReviseConfirmation.visible==false:
-				if Input.is_action_just_pressed("left_click") and timer >10:
-					initial_pos=$Floor.local_to_map(get_local_mouse_position())
-					print(initial_pos)
-					is_dragging=true
-				if is_dragging:
-					end_pos=$Floor.local_to_map(get_local_mouse_position())
-					$Floor/PreviewTiles.clear()
-					for x in range(min(initial_pos.x, end_pos.x), max(initial_pos.x, end_pos.x)):
-						for y in range(min(initial_pos.y, end_pos.y), max(initial_pos.y, end_pos.y)):
-							$Floor/PreviewTiles.set_cell(Vector2i(x, y), 1, Vector2i(1,0))
-					
-					if Input.is_action_just_released("left_click"):
-						print(end_pos)
-						is_dragging=false
-						$Control/ReviseConfirmation.position=$Control.get_local_mouse_position()
-						$Control/ReviseConfirmation.visible=true
-			if $Control/ReviseConfirmation.visible==true:
-				if Input.is_action_just_pressed("ui_accept"):
-					for x in range(min(initial_pos.x, end_pos.x), max(initial_pos.x, end_pos.x)):
-						for y in range(min(initial_pos.y, end_pos.y), max(initial_pos.y, end_pos.y)):
-							$Floor.set_cell(Vector2i(x, y), 0, Vector2i(0,0))
-					$Control/ReviseConfirmation.visible=false
-					$Floor/PreviewTiles.clear()
-					state=StatesEnum.IDLE
-					print("nunts")
-				if Input.is_action_just_pressed("ui_cancel"):
-					$Control/ReviseConfirmation.visible=false
-					$Floor/PreviewTiles.clear()
-					state=StatesEnum.IDLE
-		_:
-			$Floor/OccupiedTiles.clear()
-			$Floor/PreviewTiles.clear()
-			$Control/ReviseConfirmation.visible=false
-				
-			
-		
+    
+    timer+=1
+    match state:
+        StatesEnum.PLACING:
+            $Floor/OccupiedTiles.visible=true
+            $Floor/PreviewTiles.visible=true
+            selected_piece.position=map.map_to_local(map.local_to_map(get_local_mouse_position()))
+            selected_piece.initial_tile=map.local_to_map(get_local_mouse_position())
+            selected_piece.update_occupied_tiles()
+            update_footprint_preview()
+            if Input.is_action_just_pressed("escape"):
+                selected_piece.queue_free()
+                selected_piece=null
+                state=StatesEnum.IDLE
+            if Input.is_action_just_pressed("left_click") and timer>10:
+                if is_furniture_placeable():
+                    selected_piece.on_anchored()
+                    furniture_list.append(selected_piece)
+                    update_occupied_slots()
+                    
+                    selected_piece=null
+                    
+                    state=StatesEnum.IDLE
+                else:
+                    $Control/Status.override("Occupied")
+        StatesEnum.REVISING:
+            if $Control/ReviseConfirmation.visible==false:
+                if Input.is_action_just_pressed("left_click") and timer >10:
+                    initial_pos=$Floor.local_to_map(get_local_mouse_position())
+                    print(initial_pos)
+                    is_dragging=true
+                if is_dragging:
+                    end_pos=$Floor.local_to_map(get_local_mouse_position())
+                    $Floor/PreviewTiles.clear()
+                    for x in range(min(initial_pos.x, end_pos.x), max(initial_pos.x, end_pos.x)):
+                        for y in range(min(initial_pos.y, end_pos.y), max(initial_pos.y, end_pos.y)):
+                            $Floor/PreviewTiles.set_cell(Vector2i(x, y), 1, Vector2i(1,0))
+                    
+                    if Input.is_action_just_released("left_click"):
+                        print(end_pos)
+                        is_dragging=false
+                        $Control/ReviseConfirmation.position=$Control.get_local_mouse_position()
+                        $Control/ReviseConfirmation.visible=true
+            if $Control/ReviseConfirmation.visible==true:
+                if Input.is_action_just_pressed("ui_accept"):
+                    for x in range(min(initial_pos.x, end_pos.x), max(initial_pos.x, end_pos.x)):
+                        for y in range(min(initial_pos.y, end_pos.y), max(initial_pos.y, end_pos.y)):
+                            $Floor.set_cell(Vector2i(x, y), 0, Vector2i(0,0))
+                    $Control/ReviseConfirmation.visible=false
+                    $Floor/PreviewTiles.clear()
+                    state=StatesEnum.IDLE
+                    print("nunts")
+                if Input.is_action_just_pressed("ui_cancel"):
+                    $Control/ReviseConfirmation.visible=false
+                    $Floor/PreviewTiles.clear()
+                    state=StatesEnum.IDLE
+        _:
+            $Floor/OccupiedTiles.clear()
+            $Floor/PreviewTiles.clear()
+            $Control/ReviseConfirmation.visible=false
+                
+            
+        
 func load_furniture_info():
-	var json=JSON.new()
-	var file = FileAccess.open("res://data/furniture_types.json", FileAccess.READ)
-	var content = file.get_as_text()
-	var json_error = json.parse(content)
-	furniture_info = json.data
+    var json=JSON.new()
+    var file = FileAccess.open("res://data/furniture_types.json", FileAccess.READ)
+    var content = file.get_as_text()
+    var json_error = json.parse(content)
+    furniture_info = json.data
 
 func is_furniture_placeable()->bool:
-	for tile in selected_piece.occupied_tiles:
-		if tile in occupied_slots:
-			return false
-		
-			
-	return true
-	
+    for tile in selected_piece.occupied_tiles:
+        if tile in occupied_slots:
+            return false
+        
+            
+    return true
+    
 func _on_inventory_item_clicked(id) -> void:
-	state=StatesEnum.PLACING
-	timer=0
-	selected_piece=furniture.instantiate()
-	selected_piece.furniture_id=id
-	selected_piece.footprint_size=Vector2i(2,2)
-	add_child(selected_piece)
+    state=StatesEnum.PLACING
+    timer=0
+    selected_piece=furniture.instantiate()
+    selected_piece.furniture_id=id
+    selected_piece.footprint_size=Vector2i(2,2)
+    add_child(selected_piece)
 
 func update_footprint_preview()->void:
-	$Floor/PreviewTiles.clear()
-	
-	for tile in selected_piece.occupied_tiles:
-		if is_furniture_placeable():
-			$Floor/PreviewTiles.set_cell(tile, 1, Vector2i(1,0))
-		else:
-			if tile not in occupied_slots:
-				$Floor/PreviewTiles.set_cell(tile, 1, Vector2i(0, 1))
+    $Floor/PreviewTiles.clear()
+    
+    for tile in selected_piece.occupied_tiles:
+        if is_furniture_placeable():
+            $Floor/PreviewTiles.set_cell(tile, 1, Vector2i(1,0))
+        else:
+            if tile not in occupied_slots:
+                $Floor/PreviewTiles.set_cell(tile, 1, Vector2i(0, 1))
 
 func update_occupied_slots()->void:
-	occupied_slots=[]
-	for furniture: Furniture in furniture_list:
-		for tile in furniture.occupied_tiles:
-			occupied_slots.append(tile)
-			$Floor/OccupiedTiles.set_cell(tile, 1, Vector2i(0,0))
+    occupied_slots=[]
+    for furniture: Furniture in furniture_list:
+        for tile in furniture.occupied_tiles:
+            occupied_slots.append(tile)
+            $Floor/OccupiedTiles.set_cell(tile, 1, Vector2i(0,0))
 
 func _on_revise_button_pressed() -> void:
-	$Floor/PreviewTiles.visible=true
-	state=StatesEnum.REVISING
-	timer=0
+    $Floor/PreviewTiles.visible=true
+    state=StatesEnum.REVISING
+    timer=0
 
 func add_the_door():
-	var door=furniture.instantiate()
-	door.furniture_id="door"
-	door.position=map.map_to_local(map.local_to_map(Vector2i(-100,-40)))
-	door.initial_tile=map.local_to_map(Vector2i(-100,-40))
-	add_child(door)
-	door.on_anchored()
-	furniture_list.append(door)
-	door.update_occupied_tiles()
+    var door=furniture.instantiate()
+    door.furniture_id="door"
+    door.position=map.map_to_local(map.local_to_map(Vector2i(-100,-40)))
+    door.initial_tile=map.local_to_map(Vector2i(-100,-40))
+    add_child(door)
+    door.on_anchored()
+    furniture_list.append(door)
+    door.update_occupied_tiles()
 
 
 func _create_ui_layer() -> void:
@@ -172,13 +171,13 @@ func _create_ui_layer() -> void:
 
 
 func _create_pause_menu() -> void:
-	var instance: Node = PAUSE_MENU_SCENE.instantiate()
-	pause_menu = instance as Control
+    var instance: Node = PAUSE_MENU_SCENE.instantiate()
+    pause_menu = instance as Control
 
-	if pause_menu == null:
-		push_error("The root of pause_menu.tscn must be a Control node.")
-		instance.free()
-		return
+    if pause_menu == null:
+        push_error("The root of pause_menu.tscn must be a Control node.")
+        instance.free()
+        return
 
 	pause_menu.name = "PauseMenu"
 	pause_menu.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -187,7 +186,6 @@ func _create_pause_menu() -> void:
 	pause_menu.offset_top = 0.0
 	pause_menu.offset_right = 0.0
 	pause_menu.offset_bottom = 0.0
-
 	# Screen UI belongs on a CanvasLayer so the Camera2D cannot move it.
 	pause_menu.z_index = 0
 	pause_menu.hide()
@@ -200,47 +198,47 @@ func _create_pause_menu() -> void:
 	var menu_button := pause_menu.find_child("MenuButton", true, false) as Button
 	var quit_button := pause_menu.find_child("QuitButton", true, false) as Button
 
-	if resume_button != null and not resume_button.pressed.is_connected(_close_pause_menu):
-		resume_button.pressed.connect(_close_pause_menu)
+    if resume_button != null and not resume_button.pressed.is_connected(_close_pause_menu):
+        resume_button.pressed.connect(_close_pause_menu)
 
 
 	if menu_button != null and not menu_button.pressed.is_connected(_on_main_menu_pressed):
 		menu_button.pressed.connect(_on_main_menu_pressed)
 
-	if quit_button != null and not quit_button.pressed.is_connected(_on_quit_pressed):
-		quit_button.pressed.connect(_on_quit_pressed)
-		
+    if quit_button != null and not quit_button.pressed.is_connected(_on_quit_pressed):
+        quit_button.pressed.connect(_on_quit_pressed)
+        
 
 func _open_pause_menu() -> void:
-	if pause_menu == null:
-		push_error("Pause menu is missing. Check res://scenes/pause_menu.tscn.")
-		return
+    if pause_menu == null:
+        push_error("Pause menu is missing. Check res://scenes/pause_menu.tscn.")
+        return
 
-	menu_open = true
-	pause_menu.show()
-	get_tree().paused = true
+    menu_open = true
+    pause_menu.show()
+    get_tree().paused = true
 
 
 func _close_pause_menu() -> void:
-	menu_open = false
+    menu_open = false
 
-	if pause_menu != null:
-		pause_menu.hide()
+    if pause_menu != null:
+        pause_menu.hide()
 
-	get_tree().paused = false
+    get_tree().paused = false
 
 
 func _open_gacha_menu() -> void:
-	if is_instance_valid(gacha_menu):
-		return
+    if is_instance_valid(gacha_menu):
+        return
 
-	var instance := GACHA_MENU_SCENE.instantiate()
-	gacha_menu = instance as Control
+    var instance := GACHA_MENU_SCENE.instantiate()
+    gacha_menu = instance as Control
 
-	if gacha_menu == null:
-		push_error("The root of gacha_menu.tscn must be a Control node.")
-		instance.free()
-		return
+    if gacha_menu == null:
+        push_error("The root of gacha_menu.tscn must be a Control node.")
+        instance.free()
+        return
 
 	gacha_menu.name = "GachaMenu"
 	gacha_menu.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -254,46 +252,43 @@ func _open_gacha_menu() -> void:
 
 
 func _on_furniture_pressed() -> void:
-	$Control/Status.override("FURNITURE — COMING SOON")
+    $Control/Status.override("FURNITURE — COMING SOON")
 
 
 func _on_settings_pressed() -> void:
-	$Control/Status.override("SETTINGS — COMING SOON")
+    $Control/Status.override("SETTINGS — COMING SOON")
 
 
 func _on_main_menu_pressed() -> void:
-	var tree := get_tree()
+    var tree := get_tree()
 
-	if tree == null:
-		return
+    if tree == null:
+        return
 
-	tree.paused = false
+    tree.paused = false
 
-	var error := tree.change_scene_to_file(MAIN_MENU_PATH)
+    var error := tree.change_scene_to_file(MAIN_MENU_PATH)
 
-	if error != OK:
-		push_error("Could not open Main Menu: " + MAIN_MENU_PATH)
-		
+    if error != OK:
+        push_error("Could not open Main Menu: " + MAIN_MENU_PATH)
+        
 func _on_quit_pressed() -> void:
-	var tree := get_tree()
-	if tree == null:
-		return
+    var tree := get_tree()
+    if tree == null:
+        return
 
-	tree.paused = false
-	tree.quit()
+    tree.paused = false
+    tree.quit()
 
 
 func _open_character_menu() -> void:
-	$Control/Status.override("CHARACTER CUSTOMISATION — COMING SOON")
+    $Control/Status.override("CHARACTER CUSTOMISATION — COMING SOON")
 
 
 func _open_level_select() -> void:
-	var tree := get_tree()
-	if tree == null:
-		return
+    var tree := get_tree()
+    if tree == null:
+        return
 
-	tree.paused = false
-	var error := tree.change_scene_to_file(STAGE_SELECT_PATH)
-
-	if error != OK:
-		push_error("Could not open Level Select: " + STAGE_SELECT_PATH)
+    tree.paused = false
+    LoadingScreen.go(tree, STAGE_SELECT_PATH)
