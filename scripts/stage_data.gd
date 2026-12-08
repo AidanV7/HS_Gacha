@@ -197,16 +197,12 @@ func load_progress() -> void:
 		tutorial_completed = false
 		save_progress()
 		return
-
-<<<<<<< Updated upstream
-	unlocked_stage = clampi(
-		int(config.get_value("progress", "unlocked_stage", 0)),
-		0,
-		TOTAL_STAGES - 1
-	)
-=======
-	unlocked_stage = clampi(int(config.get_value("progress", "unlocked_stage", 0)), 0, TOTAL_STAGES - 1)
->>>>>>> Stashed changes
+		
+		unlocked_stage = clampi(
+			int(config.get_value("progress", "unlocked_stage", 0)),
+			0,
+			TOTAL_STAGES - 1
+			)
 	var old_tutorial_completed: bool = bool(config.get_value("progress", "tutorial_completed", false))
 	battle_tutorial_completed = bool(config.get_value("progress", "battle_tutorial_completed", old_tutorial_completed))
 	gacha_tutorial_completed = bool(config.get_value("progress", "gacha_tutorial_completed", old_tutorial_completed))

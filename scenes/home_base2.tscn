@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" uid="uid://cn7pkxs81etm8" path="res://assets/revise.png" id="8_4d7sh"]
 [ext_resource type="Script" uid="uid://dc15yjtt3xska" path="res://scripts/confirmation_menu.gd" id="10_ir8iy"]
 [ext_resource type="Script" uid="uid://hmwp86oj5cyp" path="res://scripts/walls.gd" id="11_hqns4"]
+[ext_resource type="Texture2D" uid="uid://dn24dlk5i6eip" path="res://Assests/backgrounds/homebg.png" id="12_r3kss"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0e48y"]
 texture = ExtResource("1_wtcfe")
@@ -134,7 +135,6 @@ mouse_filter = 2
 script = ExtResource("4_d21ai")
 
 [node name="Label" type="Label" parent="Control" unique_id=1993464659]
-visible = false
 layout_mode = 0
 offset_right = 308.0
 offset_bottom = 67.0
@@ -150,19 +150,19 @@ script = ExtResource("5_d21ai")
 [node name="PlaceButton" type="Button" parent="Control" unique_id=1321983143]
 material = SubResource("CanvasItemMaterial_wpvds")
 layout_mode = 0
-offset_left = 850.0
-offset_top = 10.0
-offset_right = 938.0
-offset_bottom = 98.0
+offset_left = 824.0
+offset_top = -6.0
+offset_right = 912.0
+offset_bottom = 85.0
 icon = ExtResource("4_kdubu")
 
 [node name="ReviseButton" type="Button" parent="Control" unique_id=783934225]
 material = SubResource("CanvasItemMaterial_wpvds")
 layout_mode = 0
-offset_left = 735.0
-offset_top = 10.0
-offset_right = 823.0
-offset_bottom = 98.0
+offset_left = 727.0
+offset_top = -5.0
+offset_right = 815.0
+offset_bottom = 83.0
 icon = ExtResource("8_4d7sh")
 
 [node name="Inventory" type="PanelContainer" parent="Control" unique_id=526656391]
@@ -240,6 +240,16 @@ tile_set = SubResource("TileSet_wpvds")
 
 [node name="WallsLeft" type="TileMapLayer" parent="Walls" unique_id=1832770181]
 tile_set = SubResource("TileSet_wpvds")
+
+[node name="Background" type="Parallax2D" parent="." unique_id=224398159]
+z_index = -1
+scroll_scale = Vector2(0.5, 0.5)
+scroll_offset = Vector2(0, 1)
+
+[node name="BackgroundIMage" type="Sprite2D" parent="Background" unique_id=2020056112]
+position = Vector2(223.25003, 193.50002)
+scale = Vector2(1.8916664, 1.7921511)
+texture = ExtResource("12_r3kss")
 
 [connection signal="pressed" from="Control/PlaceButton" to="Control" method="_on_place_button_pressed"]
 [connection signal="pressed" from="Control/ReviseButton" to="." method="_on_revise_button_pressed"]
