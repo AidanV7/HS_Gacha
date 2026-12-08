@@ -42,7 +42,7 @@ func _ready() -> void:
 	if quit_button != null:
 		quit_button.pressed.connect(_on_quit_pressed)
 
-	load_game_button.disabled = not SaveManager.has_battle_save()
+	load_game_button.disabled = not (SaveManager.has_game_save() or SaveManager.has_battle_save())
 
 	_setup_button_animation(new_game_button)
 	_setup_button_animation(load_game_button)
@@ -149,17 +149,78 @@ func _on_new_game_pressed() -> void:
 	_open_home_base()
 
 func _on_load_game_pressed() -> void:
-	if status_label != null:
-		status_label.text = "Loading home base..."
-
-	if not SaveManager.has_battle_save():
+	if not (SaveManager.has_game_save() or SaveManager.has_battle_save()):
 		if status_label != null:
 			status_label.text = "No saved game found."
 		return
 
 	SaveManager.load_weapon_data()
 	SaveManager.load_on_next_battle = false
-	_open_home_base()
+
+	var saved_scene := SaveManager.get_last_scene()
+	if saved_scene.is_empty() and SaveManager.has_battle_save():
+		saved_scene = SaveManager.BATTLE_SCENE_PATH
+
+	if saved_scene.is_empty():
+		if status_label != null:
+			status_label.text = "No saved game found."
+		return
+
+	if saved_scene == SaveManager.BATTLE_SCENE_PATH:
+		_load_saved_battle()
+	else:
+		_open_saved_scene(saved_scene)
+
+
+func _open_saved_scene(saved_scene: String) -> void:
+	if not ResourceLoader.exists(saved_scene):
+		if status_label != null:
+			status_label.text = "Saved scene could not be found."
+		push_error("Saved scene does not exist: " + saved_scene)
+		return
+
+	var error := get_tree().change_scene_to_file(saved_scene)
+	if error != OK:
+		if status_label != null:
+			status_label.text = "Could not load saved game."
+		push_error("Could not load saved scene: " + saved_scene)
+
+
+func _load_saved_battle() -> void:
+	var saved_data: Dictionary = SaveManager.get_battle_data()
+	if saved_data.is_empty():
+		if status_label != null:
+			status_label.text = "No saved battle found."
+		return
+
+	var stage_index := int(saved_data.get("stage_index", -1))
+	var saved_stage: Dictionary = StageData.get_stage(stage_index)
+	if saved_stage.is_empty():
+		if status_label != null:
+			status_label.text = "Saved stage could not be found."
+		return
+
+	var battle_scene := load(SaveManager.BATTLE_SCENE_PATH) as PackedScene
+	if battle_scene == null:
+		push_error("Could not load battle scene.")
+		return
+
+	var battle := battle_scene.instantiate()
+	if battle == null:
+		push_error("Could not create saved battle.")
+		return
+
+	var old_scene := get_tree().current_scene
+	get_tree().root.add_child(battle)
+	battle.setup_stage(saved_stage)
+	battle.setup_character(str(saved_data.get("selected_character", "John")))
+	battle.restore_saved_battle(saved_data)
+	get_tree().current_scene = battle
+	if is_instance_valid(old_scene):
+		old_scene.queue_free()
+
+	if status_label != null:
+		status_label.text = "Game loaded."
 
 func _open_home_base() -> void:
 	var error := get_tree().change_scene_to_file(HOME_BASE_PATH)

@@ -14,7 +14,7 @@ func _apply_interface_style() -> void:
 	var inventory := get_node_or_null("Inventory") as PanelContainer
 	if inventory != null:
 		inventory.add_theme_stylebox_override("panel", _panel_style(PANEL_COLOR, BORDER_COLOR, 2, 10))
-		inventory.custom_minimum_size = Vector2(430, 270)
+		inventory.custom_minimum_size = Vector2(444, 368)
 		var title := inventory.get_node_or_null("VBoxContainer/Label") as Label
 		if title != null:
 			title.text = "BUILD MENU"

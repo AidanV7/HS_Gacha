@@ -1,7 +1,7 @@
 extends Control
 
 const MAIN_MENU_PATH := "res://scenes/main_menu.tscn"
-const HOME_BASE_PATH := "res://scenes/home_base.tscn"
+const HOME_BASE_PATH := "res://scenes/home_base2.tscn"
 const BATTLE_SCENE_PATH := "res://scenes/battle_scene.tscn"
 const SettingsPanelScript = preload("res://scripts/ui/settings_panel.gd")
 

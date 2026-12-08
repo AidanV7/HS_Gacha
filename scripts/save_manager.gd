@@ -2,7 +2,7 @@ extends Node
 
 const SAVE_PATH := "user://battle_save.cfg"
 const HOME_BASE_FURNITURE_SAVE_PATH := "user://home_base_furniture.cfg"
-const HOME_BASE_SCENE_PATH := "res://scenes/home_base.tscn"
+const HOME_BASE_SCENE_PATH := "res://scenes/home_base2.tscn"
 const BATTLE_SCENE_PATH := "res://scenes/battle_scene.tscn"
 
 var load_on_next_battle: bool = false
