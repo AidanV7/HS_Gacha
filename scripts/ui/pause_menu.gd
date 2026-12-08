@@ -106,8 +106,10 @@ func _ready() -> void:
 		title_label.text = "PAUSED"
 		title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		title_label.add_theme_font_size_override("font_size", 25)
-		title_label.custom_minimum_size.y = 38
+		title_label.add_theme_font_size_override("font_size", 30)
+		title_label.add_theme_color_override("font_color", Color("#00e676"))
+		title_label.add_theme_color_override("font_shadow_color", Color("#003b24"))
+		title_label.custom_minimum_size.y = 44
 
 	# Set the panel style.
 	if panel != null:
@@ -174,6 +176,8 @@ func _set_button_text(button: BaseButton, button_text: String) -> void:
 		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_size_override("font_size", 19)
+		label.add_theme_color_override("font_color", Color("#f2f2f2"))
+		label.add_theme_color_override("font_shadow_color", Color("#07150e"))
 
 func _remove_button_if_present(button_name: String) -> void:
 	var button := menu_container.get_node_or_null(button_name)
@@ -210,8 +214,12 @@ func _setup_button_label(button: BaseButton) -> void:
 func _make_panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 
-	style.bg_color = Color(0.12, 0.12, 0.14, 0.94)
-	style.set_corner_radius_all(12)
+	style.bg_color = Color("#101820")
+	style.border_color = Color("#00e676")
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(4)
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	style.shadow_size = 14
 
 	style.content_margin_left = PANEL_PADDING
 	style.content_margin_right = PANEL_PADDING
@@ -348,34 +356,89 @@ func _on_resume_pressed() -> void:
 func _on_save_pressed() -> void:
 	var current_scene := get_tree().current_scene
 
-	if current_scene != null and current_scene.has_method(
-		"save_current_battle"
-	):
-		current_scene.save_current_battle()
+	if SaveManager.save_game(current_scene):
 		_show_status("Game saved.")
-		_update_load_button()
 	else:
-		_show_status("There is no active battle to save.")
+		_show_status("Could not save game.")
+
+	_update_load_button()
+
 
 func _on_load_pressed() -> void:
-	if not SaveManager.has_battle_save():
-		_show_status("No saved battle found.")
+	var saved_scene := SaveManager.get_last_scene()
+
+	# Support older saves that only contain battle data.
+	if saved_scene.is_empty() and SaveManager.has_battle_save():
+		saved_scene = BATTLE_SCENE_PATH
+
+	if saved_scene.is_empty():
+		_show_status("No saved game found.")
 		_update_load_button()
 		return
 
 	get_tree().paused = false
-	SaveManager.load_on_next_battle = true
+	load_on_saved_scene(saved_scene)
 
-	var error := get_tree().change_scene_to_file(
-		BATTLE_SCENE_PATH
-	)
 
+func load_on_saved_scene(saved_scene: String) -> void:
+	if saved_scene == BATTLE_SCENE_PATH:
+		_load_saved_battle()
+		return
+
+	if not ResourceLoader.exists(saved_scene):
+		_show_status("The saved scene could not be found.")
+		push_error("Saved scene does not exist: " + saved_scene)
+		return
+
+	var error := get_tree().change_scene_to_file(saved_scene)
 	if error != OK:
-		SaveManager.load_on_next_battle = false
-		_show_status("Could not load the saved battle.")
-		push_error(
-			"Could not load saved battle: " + BATTLE_SCENE_PATH
-		)
+		_show_status("Could not load the saved game.")
+		push_error("Could not load saved scene: " + saved_scene)
+
+
+func _load_saved_battle() -> void:
+	var saved_data: Dictionary = SaveManager.get_battle_data()
+	if saved_data.is_empty():
+		_show_status("No saved battle found.")
+		return
+
+	var stage_index := int(saved_data.get("stage_index", -1))
+	var saved_stage: Dictionary = StageData.get_stage(stage_index)
+	if saved_stage.is_empty():
+		_show_status("The saved stage could not be found.")
+		push_error("Could not find saved stage: %d" % stage_index)
+		return
+
+	var battle_scene := load(BATTLE_SCENE_PATH) as PackedScene
+	if battle_scene == null:
+		_show_status("Could not load the battle scene.")
+		return
+
+	var battle := battle_scene.instantiate()
+	if battle == null:
+		_show_status("Could not create the saved battle.")
+		return
+
+	if not battle.has_method("setup_stage") or not battle.has_method("setup_character") or not battle.has_method("restore_saved_battle"):
+		battle.queue_free()
+		_show_status("Battle scene is missing save/load functions.")
+		push_error("Battle scene does not support restoring saved battles.")
+		return
+
+	var character_name := str(saved_data.get("selected_character", "John"))
+	var old_scene := get_tree().current_scene
+
+	# Add it first so the battle scene can create its board and save component.
+	get_tree().root.add_child(battle)
+	battle.setup_stage(saved_stage)
+	battle.setup_character(character_name)
+	battle.restore_saved_battle(saved_data)
+	get_tree().current_scene = battle
+
+	if is_instance_valid(old_scene):
+		old_scene.queue_free()
+
+	_show_status("Game loaded.")
 
 func _on_settings_pressed() -> void:
 	if is_instance_valid(settings_panel):
@@ -428,7 +491,10 @@ func _on_quit_pressed() -> void:
 
 func _update_load_button() -> void:
 	if load_button != null:
-		load_button.disabled = not SaveManager.has_battle_save()
+		load_button.disabled = not (
+			SaveManager.has_game_save()
+			or SaveManager.has_battle_save()
+		)
 
 func _show_status(message: String) -> void:
 	print(message)

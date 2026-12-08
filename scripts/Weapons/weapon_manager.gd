@@ -104,9 +104,8 @@ const RARITY_CHANCES := [
 ]
 
 func _ready() -> void:
-	# Load the active save.
-	# Set default values without loading a separate weapon save.
-	reset_for_new_game()
+	# Load the saved collection, or give the player starter weapons.
+	SaveManager.load_weapon_data()
 
 func _add_starting_weapons() -> void:
 	_add_weapon_to_inventory("john_basic_hammer")

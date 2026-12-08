@@ -1,23 +1,39 @@
 [gd_scene format=3 uid="uid://ctm3d2igkec5l"]
 
-[ext_resource type="Script" uid="uid://dbeil7u15sxke" path="res://scripts/list_element.gd" id="1_5b765"]
+[ext_resource type="Script" path="res://scripts/list_element.gd" id="1_5b765"]
 
-[node name="InventoryItem" type="PanelContainer" unique_id=1172893079]
+[node name="InventoryItem" type="PanelContainer"]
+custom_minimum_size = Vector2(126, 166)
 script = ExtResource("1_5b765")
 
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1109800835]
+[node name="MarginContainer" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 5
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 5
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 7
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 7
+theme_override_constants/margin_bottom = 7
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=786529985]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
+theme_override_constants/separation = 5
 
-[node name="Label" type="Label" parent="MarginContainer/VBoxContainer" unique_id=676116815]
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "ITEM"
+horizontal_alignment = 1
 
-[node name="TextureRect" type="TextureRect" parent="MarginContainer/VBoxContainer" unique_id=1132926383]
+[node name="TextureRect" type="TextureRect" parent="MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(100, 88)
 layout_mode = 2
-expand_mode = 4
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CostLabel" type="RichTextLabel" parent="MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(90, 20)
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+text = "[center][color=#00e676]20 GRIST[/color][/center]"

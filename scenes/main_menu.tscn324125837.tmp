@@ -1,0 +1,159 @@
+[gd_scene format=3 uid="uid://36yjero44kyc"]
+
+[ext_resource type="Script" uid="uid://cl8vixet0cb5c" path="res://scripts/ui/main_menu.gd" id="1_l6cm7"]
+[ext_resource type="Texture2D" uid="uid://djw0wtievu76o" path="res://Assests/logo.png" id="2_ekxnf"]
+
+[sub_resource type="StyleBoxFlat" id="Button_disabled"]
+bg_color = Color(0.07, 0.07, 0.07, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.25, 0.25, 1)
+
+[sub_resource type="StyleBoxFlat" id="Button_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="Button_hover"]
+bg_color = Color(0.09, 0.898, 0.118, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="Button_normal"]
+bg_color = Color(0.1, 0.1, 0.1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.416, 0.416, 0.416, 1)
+
+[sub_resource type="StyleBoxFlat" id="Button_pressed"]
+bg_color = Color(0.05, 0.55, 0.07, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="Panel_menu"]
+bg_color = Color(0.043, 0.043, 0.043, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.09, 0.898, 0.118, 1)
+
+[sub_resource type="SystemFont" id="SystemFont_courier"]
+font_names = PackedStringArray("Courier New", "Courier", "Courier Prime", "monospace")
+font_weight = 700
+
+[sub_resource type="Theme" id="Theme_menu"]
+default_font = SubResource("SystemFont_courier")
+default_font_size = 22
+Button/colors/font_color = Color(0.09, 0.898, 0.118, 1)
+Button/colors/font_disabled_color = Color(0.3, 0.3, 0.3, 1)
+Button/colors/font_focus_color = Color(0.09, 0.898, 0.118, 1)
+Button/colors/font_hover_color = Color(0, 0, 0, 1)
+Button/colors/font_hover_pressed_color = Color(0, 0, 0, 1)
+Button/colors/font_pressed_color = Color(0, 0, 0, 1)
+Button/font_sizes/font_size = 26
+Button/styles/disabled = SubResource("Button_disabled")
+Button/styles/focus = SubResource("Button_focus")
+Button/styles/hover = SubResource("Button_hover")
+Button/styles/normal = SubResource("Button_normal")
+Button/styles/pressed = SubResource("Button_pressed")
+Label/colors/font_color = Color(0.09, 0.898, 0.118, 1)
+PanelContainer/styles/panel = SubResource("Panel_menu")
+
+[node name="MainMenu" type="Control" unique_id=2085767085]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_menu")
+script = ExtResource("1_l6cm7")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1755662530]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.027, 0.027, 0.027, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1307328873]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Column" type="VBoxContainer" parent="CenterContainer" unique_id=2109862647]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Logo" type="TextureRect" parent="CenterContainer/Column" unique_id=481848082]
+custom_minimum_size = Vector2(230, 230)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("2_ekxnf")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MenuPanel" type="PanelContainer" parent="CenterContainer/Column" unique_id=1081665375]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/Column/MenuPanel" unique_id=2007970529]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="Buttons" type="VBoxContainer" parent="CenterContainer/Column/MenuPanel/Margin" unique_id=48631050]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="NewGameButton" type="Button" parent="CenterContainer/Column/MenuPanel/Margin/Buttons" unique_id=1131971632]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+text = "NEW GAME"
+
+[node name="LoadGameButton" type="Button" parent="CenterContainer/Column/MenuPanel/Margin/Buttons" unique_id=2101281140]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+text = "LOAD GAME"
+
+[node name="SettingsButton" type="Button" parent="CenterContainer/Column/MenuPanel/Margin/Buttons" unique_id=1781230247]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+text = "SETTINGS"
+
+[node name="QuitButton" type="Button" parent="CenterContainer/Column/MenuPanel/Margin/Buttons" unique_id=470722659]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+text = "QUIT"
+
+[node name="StatusLabel" type="Label" parent="CenterContainer/Column" unique_id=1987104683]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
