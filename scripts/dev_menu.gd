@@ -14,14 +14,14 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not OS.is_debug_build():
-		return
-
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F5:
-		menu_root.visible = not menu_root.visible
-		if menu_root.visible:
-			_update_totals()
-		get_viewport().set_input_as_handled()
+	# Hidden keyboard shortcut works in editor and exported builds.
+	# Hold Ctrl + Shift and press F5 to open or close the developer menu.
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F5 and event.ctrl_pressed and event.shift_pressed:
+			menu_root.visible = not menu_root.visible
+			if menu_root.visible:
+				_update_totals()
+			get_viewport().set_input_as_handled()
 
 
 func _build_menu() -> void:
@@ -55,7 +55,7 @@ func _build_menu() -> void:
 	layout.add_child(title)
 
 	var note := Label.new()
-	note.text = "DEBUG BUILD ONLY  •  F5 TO CLOSE"
+	note.text = "CTRL + SHIFT + F5 TO CLOSE"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(note)
 

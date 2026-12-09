@@ -25,157 +25,161 @@ const FURNITURE_DATA_PATH := "res://data/furniture_types.json"
 
 
 func _ready() -> void:
-    var file := FileAccess.open(FURNITURE_DATA_PATH, FileAccess.READ)
+	var file := FileAccess.open(FURNITURE_DATA_PATH, FileAccess.READ)
 
-    if file == null:
-        push_error("Could not open furniture data: " + FURNITURE_DATA_PATH)
-        return
+	if file == null:
+		push_error("Could not open furniture data: " + FURNITURE_DATA_PATH)
+		return
 
-    var json := JSON.new()
-    var error := json.parse(file.get_as_text())
+	var json := JSON.new()
+	var error := json.parse(file.get_as_text())
 
-    if error != OK:
-        push_error("Furniture data JSON error: " + json.get_error_message())
-        return
+	if error != OK:
+		push_error("Furniture data JSON error: " + json.get_error_message())
+		return
 
-    var data_received: Array = json.data
+	var data_received: Array = json.data
 
-    for item in data_received:
-        if str(item.get("item_id", "")) == furniture_id:
-            info = item
-            break
+	for item in data_received:
+		if str(item.get("item_id", "")) == furniture_id:
+			info = item
+			break
 
-    if info.is_empty():
-        push_error("Furniture item with id " + str(furniture_id) + " was not found.")
-        return
+	if info.is_empty():
+		push_error("Furniture item with id " + str(furniture_id) + " was not found.")
+		return
 
-    # Load furniture information
-    furniture_name = str(info.get("name", furniture_id))
+	# Load furniture information
+	furniture_name = str(info.get("name", furniture_id))
 
-    var footprint_data: Array = info.get("footprint_tiles", [1, 1])
-    footprint_size = Vector2i(
-        int(footprint_data[0]),
-        int(footprint_data[1])
-    )
+	var footprint_data: Array = info.get("footprint_tiles", [1, 1])
+	footprint_size = Vector2i(
+		int(footprint_data[0]),
+		int(footprint_data[1])
+	)
 
-    build_cost = maxi(0, int(info.get("build_cost", 0)))
+	build_cost = maxi(0, int(info.get("build_cost", 0)))
 
-    var offset_data: Array = info.get("sprite_offset", [0, 0])
-    sprite_offset = Vector2(
-        float(offset_data[0]),
-        float(offset_data[1])
-    )
+	var offset_data: Array = info.get("sprite_offset", [0, 0])
+	sprite_offset = Vector2(
+		float(offset_data[0]),
+		float(offset_data[1])
+	)
 
-    # Load furniture image
-    var texture_path := str(info.get("texture", ""))
+	# Load furniture image
+	var texture_path := str(info.get("texture", ""))
 
-    if not texture_path.begins_with("res://"):
-        texture_path = "res://" + texture_path
+	if not texture_path.begins_with("res://"):
+		texture_path = "res://" + texture_path
 
-    var image_path := ProjectSettings.globalize_path(texture_path)
-    sprite = Image.load_from_file(image_path)
+	# Load the texture through Godot's resource system.
+	# Image.load_from_file() uses a physical disk path, which does not work
+	# reliably for assets packed inside an exported Windows PCK.
+	var loaded_texture := ResourceLoader.load(texture_path) as Texture2D
 
-    if sprite == null or sprite.is_empty():
-        push_error("Could not load furniture texture: " + texture_path)
-    else:
-        $Sprite2D.texture = ImageTexture.create_from_image(sprite)
-        $Sprite2D.offset = sprite_offset
+	if loaded_texture == null:
+		push_error("Could not load furniture texture resource: " + texture_path)
+	else:
+		# Keep the Image property populated in case other scripts use it.
+		sprite = loaded_texture.get_image()
+		$Sprite2D.texture = loaded_texture
+		$Sprite2D.offset = sprite_offset
 
-        # Apply sprite scaling from furniture data
-        var sprite_scale_data: Array = info.get("sprite_scale", [1.0, 1.0])
+		# Apply sprite scaling from furniture data
+		var sprite_scale_data: Array = info.get("sprite_scale", [1.0, 1.0])
 
-        $Sprite2D.scale = Vector2(
-            float(sprite_scale_data[0]),
-            float(sprite_scale_data[1])
-        )
+		$Sprite2D.scale = Vector2(
+			float(sprite_scale_data[0]),
+			float(sprite_scale_data[1])
+		)
 
-    # Load hitbox
-    var hitbox_data: Array = info.get("hitbox", [])
+	# Load hitbox
+	var hitbox_data: Array = info.get("hitbox", [])
 
-    if not hitbox_data.is_empty():
-        hitbox = PackedVector2Array()
+	if not hitbox_data.is_empty():
+		hitbox = PackedVector2Array()
 
-        for point in hitbox_data:
-            hitbox.append(Vector2(
-                float(point[0]),
-                float(point[1])
-            ))
+		for point in hitbox_data:
+			hitbox.append(Vector2(
+				float(point[0]),
+				float(point[1])
+			))
 
-        $Hitbox/CollisionPolygon2D.polygon = hitbox
+		$Hitbox/CollisionPolygon2D.polygon = hitbox
 
-    # Load furniture function
-    function = info.get("function")
+	# Load furniture function
+	function = info.get("function")
 
 
 func _process(_delta: float) -> void:
-    timer += 1
+	timer += 1
 
 
 func update_occupied_tiles() -> void:
-    occupied_tiles = []
+	occupied_tiles = []
 
-    for x in range(footprint_size.x):
-        for y in range(footprint_size.y):
-            occupied_tiles.append(initial_tile + Vector2i(-x, y))
+	for x in range(footprint_size.x):
+		for y in range(footprint_size.y):
+			occupied_tiles.append(initial_tile + Vector2i(-x, y))
 
 
 func on_anchored() -> void:
-    if info.get("footprint", []):
-        footprint = info["footprint"]
+	if info.get("footprint", []):
+		footprint = info["footprint"]
 
-    is_placed = true
+	is_placed = true
 
 
 func _on_footprint_mouse_entered() -> void:
-    pass
+	pass
 
 
 func _on_hitbox_mouse_entered() -> void:
-    pass
+	pass
 
 
 func _on_hitbox_input_event(
-    _viewport: Node,
-    event: InputEvent,
-    _shape_idx: int
+	_viewport: Node,
+	event: InputEvent,
+	_shape_idx: int
 ) -> void:
-    if not is_inside_tree():
-        return
+	if not is_inside_tree():
+		return
 
-    if event is InputEventMouseButton:
-        if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-            print("Furniture clicked: ", furniture_name)
-            print("Function: ", function)
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			print("Furniture clicked: ", furniture_name)
+			print("Function: ", function)
 
-            if function == null or str(function).is_empty():
-                push_warning("No function assigned to this furniture.")
-                return
+			if function == null or str(function).is_empty():
+				push_warning("No function assigned to this furniture.")
+				return
 
-            var function_name := str(function)
-            if has_method(function_name):
-                callv(function_name, [])
-            else:
-                push_error("Function does not exist on this furniture: " + function_name)
+			var function_name := str(function)
+			if has_method(function_name):
+				callv(function_name, [])
+			else:
+				push_error("Function does not exist on this furniture: " + function_name)
 
 
 func _on_alchemiter_clicked() -> void:
-    if not is_inside_tree():
-        return
+	if not is_inside_tree():
+		return
 
-    var home_base := get_parent()
-    if is_instance_valid(home_base) and home_base.has_method("_on_alchemiter_clicked"):
-        home_base.call("_on_alchemiter_clicked")
+	var home_base := get_parent()
+	if is_instance_valid(home_base) and home_base.has_method("_on_alchemiter_clicked"):
+		home_base.call("_on_alchemiter_clicked")
 
 
 func _on_door_clicked() -> void:
-    _open_level_select()
+	_open_level_select()
 
 
 func _open_level_select() -> void:
-    var tree := get_tree()
+	var tree := get_tree()
 
-    if tree == null:
-        return
+	if tree == null:
+		return
 
-    tree.paused = false
-    LoadingScreen.go(tree, STAGE_SELECT_PATH)
+	tree.paused = false
+	LoadingScreen.go(tree, STAGE_SELECT_PATH)

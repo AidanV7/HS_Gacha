@@ -1759,7 +1759,7 @@ func return_to_stages() -> void:
 	save_current_battle()
 
 	get_tree().change_scene_to_file(
-        "res://scenes/stage_select.tscn"
+		"res://scenes/stage_select.tscn"
 	)
 
 
