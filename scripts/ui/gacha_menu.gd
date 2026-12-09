@@ -5,26 +5,27 @@ class_name GachaMenu
 # WeaponManager must be an Autoload.
 
 # Homestuck palette based on the Strife deck and the kids' text colors.
-const BACKGROUND := Color("#090b10")
-const PANEL := Color("#171b22")
-const PANEL_LIGHT := Color("#222832")
-const TEXT_MAIN := Color("#f2f2f2")
-const TEXT_MUTED := Color("#aeb5c0")
-const CYAN := Color("#00e371") # Strife deck accent
-const PURPLE := Color("#b536da") # Rose
-const GOLD := Color("#f2a400") # Dirk
-const JOHN_BLUE := Color("#0715cd")
-const ROSE_PURPLE := Color("#b536da")
-const STRIFE_GREEN := Color("#008c45")
+const BACKGROUND := Color("#142B33")
+const PANEL := Color("#1C3B43")
+const PANEL_LIGHT := Color("#28535C")
+const TEXT_MAIN := Color("#F4F1DF")
+const TEXT_MUTED := Color("#B8CBC6")
+const CYAN := Color("#72D6CF")
+const PURPLE := Color("#C5A0E8")
+const GOLD := Color("#F2C66D")
+const JOHN_BLUE := Color("#83BDF0")
+const ROSE_PURPLE := Color("#E3A6D2")
+const STRIFE_GREEN := Color("#83C98B")
 
 const WEAPON_INVENTORY_SCRIPT := preload("res://scripts/ui/weapon_inventory.gd")
+const WEAPON_CRAFTING_SCRIPT := preload("res://scripts/ui/weapon_crafting.gd")
 
 const RARITY_COLORS := {
-	"Common": Color("#626262"),
-	"Uncommon": Color("#416600"),
-	"Rare": Color("#0715cd"),
-	"Epic": Color("#b536da"),
-	"Legendary": Color("#f2a400")
+	"Common": Color("#b9b4a8"),
+	"Uncommon": Color("#8eaa72"),
+	"Rare": Color("#7798bd"),
+	"Epic": Color("#b18ac2"),
+	"Legendary": Color("#d6ad62")
 }
 
 var selected_character: String = "John"
@@ -85,7 +86,7 @@ func _ready() -> void:
 func _build_interface() -> void:
 
 	var background := ColorRect.new()
-	background.color = BACKGROUND
+	background.color = Color(BACKGROUND.r, BACKGROUND.g, BACKGROUND.b, 0.72)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_root.add_child(background)
@@ -128,10 +129,12 @@ func _build_header(parent: VBoxContainer) -> void:
 	var title := _make_label("STRIFE DECK", 32, TEXT_MAIN)
 	title_stack.add_child(title)
 
-	var subtitle := _make_label("EQUIPMENT REQUISITION  //  GRIST EXCHANGE", 11, CYAN)
+	var subtitle := _make_label("Discover weapons. Build your collection.", 11, CYAN)
 	title_stack.add_child(subtitle)
 
-	grist_label = _make_label("GRIST: 0", 18, GOLD)
+	grist_label = _make_label("BUILD: 0  |  BLUEPRINT: 0  |  CRAFT: 0", 13, GOLD)
+	grist_label.custom_minimum_size.x = 300
+	grist_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	grist_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header.add_child(grist_label)
 
@@ -151,13 +154,14 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	var summon_panel := _make_panel(PANEL)
 	summon_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summon_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	summon_panel.custom_minimum_size.x = 620
 	columns.add_child(summon_panel)
 
 	var summon_layout := VBoxContainer.new()
 	summon_layout.add_theme_constant_override("separation", 14)
 	summon_panel.add_child(summon_layout)
 
-	var banner := _make_label("// STRIFE DECK  /  EQUIPMENT TERMINAL", 13, CYAN)
+	var banner := _make_label("WEAPON BLUEPRINTS", 13, CYAN)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summon_layout.add_child(banner)
 
@@ -173,7 +177,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	character_option.custom_minimum_size = Vector2(150, 38)
 	character_option.add_theme_font_size_override("font_size", 15)
 	character_option.add_theme_color_override("font_color", TEXT_MAIN)
-	character_option.add_theme_stylebox_override("normal", _panel_style(PANEL_LIGHT, JOHN_BLUE, 2, 0))
+	character_option.add_theme_stylebox_override("normal", _panel_style(PANEL_LIGHT, Color("#494638"), 1, 6))
 	character_option.item_selected.connect(_on_character_selected)
 	character_row.add_child(character_option)
 
@@ -194,9 +198,14 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	weapon_storage_button.custom_minimum_size = Vector2(180, 36)
 	weapon_storage_button.pressed.connect(_open_inventory.bind("Weapon"))
 	storage_row.add_child(weapon_storage_button)
+	var crafting_button := _make_button("CRAFT WEAPONS", STRIFE_GREEN)
+	crafting_button.custom_minimum_size = Vector2(160, 36)
+	crafting_button.pressed.connect(_open_crafting)
+	storage_row.add_child(crafting_button)
 
 	var display := PanelContainer.new()
 	display.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	display.custom_minimum_size.y = 230
 	display.add_theme_stylebox_override("panel", _panel_style(PANEL_LIGHT, STRIFE_GREEN, 1, 2))
 	summon_layout.add_child(display)
 
@@ -230,7 +239,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	summon_icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	display_stack.add_child(summon_icon)
 
-	var prompt := _make_label("WEAPON REQUISITION // SELECT YOUR DROP", 12, TEXT_MUTED)
+	var prompt := _make_label("A new weapon blueprint could be waiting.", 12, TEXT_MUTED)
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	display_stack.add_child(prompt)
 
@@ -239,19 +248,19 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	rates.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summon_layout.add_child(rates)
 
-	roll_button = _make_button("SUMMON WEAPON  •  %d GRIST" % WeaponManager.ROLL_COST, STRIFE_GREEN)
+	roll_button = _make_button("ROLL BLUEPRINT  •  %d BLUEPRINT GRIST" % WeaponManager.BLUEPRINT_ROLL_COST, STRIFE_GREEN)
 	roll_button.custom_minimum_size = Vector2(0, 58)
 	roll_button.add_theme_font_size_override("font_size", 18)
 	roll_button.pressed.connect(_on_roll_pressed)
 	summon_layout.add_child(roll_button)
 
-	status_label = _make_label("Choose a banner and character, then summon equipment.", 12, TEXT_MUTED)
+	status_label = _make_label("Choose a character and discover a weapon blueprint.", 12, TEXT_MUTED)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summon_layout.add_child(status_label)
 
 	var right_column := VBoxContainer.new()
-	right_column.custom_minimum_size.x = 340
+	right_column.custom_minimum_size.x = 360
 	right_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_column.add_theme_constant_override("separation", 18)
 	columns.add_child(right_column)
@@ -264,7 +273,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	result_layout.add_theme_constant_override("separation", 9)
 	result_panel.add_child(result_layout)
 
-	result_layout.add_child(_make_label("// LAST DROP", 13, CYAN))
+	result_layout.add_child(_make_label("LATEST DISCOVERY", 13, CYAN))
 	result_rarity_label = _make_label("NO RESULT YET", 12, TEXT_MUTED)
 	result_layout.add_child(result_rarity_label)
 	result_name_label = _make_label("No item yet", 23, TEXT_MAIN)
@@ -288,7 +297,7 @@ func _build_main_content(parent: VBoxContainer) -> void:
 	var inventory_header := HBoxContainer.new()
 	inventory_layout.add_child(inventory_header)
 
-	var inventory_title := _make_label("// YOUR COLLECTION", 14, TEXT_MAIN)
+	var inventory_title := _make_label("YOUR COLLECTION", 14, TEXT_MAIN)
 	inventory_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inventory_header.add_child(inventory_title)
 
@@ -328,7 +337,7 @@ func _build_tutorial_overlay() -> void:
 	tutorial_card.custom_minimum_size = Vector2(500, 240)
 	tutorial_card.add_theme_stylebox_override(
 		"panel",
-		_panel_style(Color("#171b22"), STRIFE_GREEN, 1, 0)
+		_panel_style(PANEL, STRIFE_GREEN, 1, 8)
 	)
 	center.add_child(tutorial_card)
 
@@ -366,25 +375,29 @@ func _update_tutorial() -> void:
 	match tutorial_step:
 		0:
 			tutorial_title.text = "STRIFE DECK // FIRST USE"
-			tutorial_text.text = "Use Grist to requisition weapons. Weapons change your attacks and abilities. Your first weapon pull is free."
+			tutorial_text.text = "Use Blueprint Grist to unlock weapon blueprints. Crafting Grist turns those blueprints into weapons. Your first blueprint is free."
 			tutorial_button.text = "START"
 		1:
 			tutorial_title.text = "CHOOSE YOUR CHARACTER"
-			tutorial_text.text = "Choose who gets the starter weapon. John fights up close. Rose attacks from range. You can collect weapons for both later."
+			tutorial_text.text = "Choose who receives the free blueprint. John fights up close. Rose attacks from range. You can collect weapons for both later."
 			tutorial_character_option.visible = true
 			tutorial_character_option.select(0 if selected_character == "John" else 1)
 			tutorial_button.text = "CONTINUE"
 		2:
-			tutorial_title.text = "YOUR FIRST WEAPON IS FREE"
-			tutorial_text.text = "Your first weapon pull costs no Grist. It gives you a guaranteed starter weapon and its ability."
+			tutorial_title.text = "YOUR FIRST BLUEPRINT IS FREE"
+			tutorial_text.text = "Your first summon unlocks a blueprint for free. It does not give you the weapon yet."
 			tutorial_button.text = "FREE SUMMON"
 		3:
-			tutorial_title.text = "EQUIP YOUR NEW WEAPON"
-			tutorial_text.text = "Your new weapon is in Weapon Storage. Equip it before leaving. Its bonuses and ability will be active in battle."
-			tutorial_button.text = "GOT IT"
+			tutorial_title.text = "CRAFT YOUR WEAPON"
+			tutorial_text.text = "Open the Weapon Forge and spend Crafting Grist to turn your new blueprint into a weapon."
+			tutorial_button.text = "OPEN FORGE"
 		4:
+			tutorial_title.text = "EQUIP YOUR NEW WEAPON"
+			tutorial_text.text = "Your crafted weapon is now in Weapon Storage. Equip it to use its stats and ability in battle."
+			tutorial_button.text = "GOT IT"
+		5:
 			tutorial_title.text = "YOU'RE READY"
-			tutorial_text.text = "You finished the first requisition. Equip your weapon before your next battle. You earn Grist by defeating enemies, and can use it to summon more weapons."
+			tutorial_text.text = "You finished the first requisition. Defeat enemies to earn Build, Blueprint, and Crafting Grist. Use each currency for its own system."
 			tutorial_button.text = "FINISH"
 			waiting_for_equip = false
 
@@ -415,9 +428,12 @@ func _on_tutorial_button_pressed() -> void:
 			_on_roll_pressed()
 		3:
 			tutorial_overlay.visible = false
-			status_label.text = "Equip the weapon in Weapon Storage to continue."
-			waiting_for_equip = true
+			_open_crafting()
 		4:
+			tutorial_overlay.visible = false
+			status_label.text = "Equip the crafted weapon in Weapon Storage to continue."
+			waiting_for_equip = true
+		5:
 			_finish_gacha_tutorial()
 
 
@@ -444,16 +460,18 @@ func _make_button(value: String, color: Color) -> Button:
 	button.text = value
 	button.add_theme_font_size_override("font_size", 14)
 	button.add_theme_color_override("font_color", TEXT_MAIN)
-	button.add_theme_stylebox_override("normal", _panel_style(color, Color("#68717f"), 1, 0))
-	button.add_theme_stylebox_override("hover", _panel_style(color.lightened(0.10), CYAN, 2, 0))
-	button.add_theme_stylebox_override("pressed", _panel_style(color.darkened(0.12), CYAN, 2, 0))
-	button.add_theme_stylebox_override("disabled", _panel_style(color.darkened(0.25), color.darkened(0.2), 2, 0))
+	var primary := color == STRIFE_GREEN
+	var normal_fill := STRIFE_GREEN.darkened(0.35) if primary else Color.TRANSPARENT
+	button.add_theme_stylebox_override("normal", _panel_style(normal_fill, STRIFE_GREEN if primary else Color("#494638"), 1, 6))
+	button.add_theme_stylebox_override("hover", _panel_style(STRIFE_GREEN.darkened(0.12) if primary else PANEL_LIGHT, GOLD, 1, 6))
+	button.add_theme_stylebox_override("pressed", _panel_style(STRIFE_GREEN.darkened(0.28), GOLD, 1, 6))
+	button.add_theme_stylebox_override("disabled", _panel_style(PANEL, Color("#494638"), 1, 6))
 	return button
 
 
-func _make_panel(color: Color) -> PanelContainer:
+func _make_panel(_color: Color) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _panel_style(color, Color("#414956"), 1, 0))
+	panel.add_theme_stylebox_override("panel", _panel_style(PANEL, Color("#39382f"), 0, 8))
 	return panel
 
 
@@ -462,13 +480,12 @@ func _panel_style(fill: Color, border: Color, border_width: int, radius: int) ->
 	style.bg_color = fill
 	style.border_color = border
 	style.set_border_width_all(border_width)
-	style.set_corner_radius_all(0)
-	style.content_margin_left = 14
-	style.content_margin_right = 14
-	style.content_margin_top = 12
-	style.content_margin_bottom = 12
+	style.set_corner_radius_all(radius)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 14
+	style.content_margin_bottom = 14
 	return style
-
 
 func _on_character_selected(index: int) -> void:
 	selected_character = "John" if index == 0 else "Rose"
@@ -484,7 +501,7 @@ func _on_roll_pressed() -> void:
 	is_rolling = true
 	roll_button.disabled = true
 	character_option.disabled = true
-	status_label.text = "Processing requisition..."
+	status_label.text = "Searching for a blueprint..."
 	result_rarity_label.text = "SUMMONING..."
 	result_name_label.text = "Processing..."
 	result_description_label.text = ""
@@ -560,7 +577,7 @@ func _build_weapon_carousel(winning_weapon: Dictionary) -> int:
 			card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			card.add_theme_stylebox_override(
 				"panel",
-				_panel_style(PANEL, rarity_color, 2, 0)
+				_panel_style(PANEL, rarity_color.darkened(0.25), 1, 6)
 			)
 			carousel_track.add_child(card)
 
@@ -593,7 +610,7 @@ func _build_weapon_carousel(winning_weapon: Dictionary) -> int:
 
 func _animate_weapon_carousel(target_index: int) -> void:
 	if target_index < 0:
-		summon_icon.text = "WEAPON ACQUIRED"
+		summon_icon.text = "BLUEPRINT UNLOCKED"
 		return
 
 	await get_tree().process_frame
@@ -638,7 +655,7 @@ func _animate_weapon_carousel(target_index: int) -> void:
 func _show_result(result: Dictionary) -> void:
 	var rarity := str(result.get("rarity", "Common"))
 	var rarity_color: Color = RARITY_COLORS.get(rarity, TEXT_MAIN)
-	var duplicate_text := "\nDUPLICATE WEAPON" if bool(result.get("duplicate", false)) else ""
+	var duplicate_text := "\nDUPLICATE BLUEPRINT" if bool(result.get("duplicate", false)) else "\nBLUEPRINT UNLOCKED"
 
 	result_rarity_label.text = rarity.to_upper()
 	result_rarity_label.add_theme_color_override("font_color", rarity_color.lightened(0.48))
@@ -657,12 +674,29 @@ func _show_result(result: Dictionary) -> void:
 		str(result.get("ability", "none")).replace("_", " ").to_upper()
 	]
 
-	status_label.text = "Weapon summoned."
+	status_label.text = "Blueprint unlocked. Craft it using Crafting Grist." if not bool(result.get("crafted", false)) else "Tutorial weapon blueprint unlocked and crafted."
 	summon_icon.add_theme_color_override("font_color", rarity_color)
 
 	var reveal := create_tween()
 	summon_icon.scale = Vector2.ONE
 	reveal.tween_property(summon_icon, "modulate", Color("#ffffff"), 0.22)
+
+
+func _open_crafting() -> void:
+	var crafting_screen := WEAPON_CRAFTING_SCRIPT.new() as Control
+	crafting_screen.tree_exiting.connect(_refresh)
+	if crafting_screen.has_signal("weapon_crafted"):
+		crafting_screen.weapon_crafted.connect(_on_tutorial_weapon_crafted)
+	ui_root.add_child(crafting_screen)
+
+
+func _on_tutorial_weapon_crafted(_weapon_id: String) -> void:
+	if not tutorial_active or tutorial_step != 3:
+		return
+	tutorial_step = 4
+	_update_tutorial()
+	if is_instance_valid(tutorial_overlay):
+		tutorial_overlay.visible = true
 
 
 func _open_inventory(_inventory_type: String = "Weapon") -> void:
@@ -682,11 +716,11 @@ func _refresh() -> void:
 		return
 
 	selected_banner = "Weapon"
-	grist_label.text = "GRIST: %d" % WeaponManager.grist
+	grist_label.text = "BUILD: %d  |  BLUEPRINT: %d  |  CRAFT: %d" % [WeaponManager.build_grist, WeaponManager.blueprint_grist, WeaponManager.crafting_grist]
 	if WeaponManager.gacha_free_roll_available:
 		roll_button.text = "FIRST SUMMON  •  FREE"
 	else:
-		roll_button.text = "SUMMON WEAPON  •  %d GRIST" % WeaponManager.ROLL_COST
+		roll_button.text = "ROLL BLUEPRINT  •  %d BLUEPRINT GRIST" % WeaponManager.BLUEPRINT_ROLL_COST
 	roll_button.disabled = is_rolling
 
 	for child in inventory_list.get_children():
@@ -704,7 +738,7 @@ func _refresh() -> void:
 		var rarity := str(weapon.get("rarity", "Common"))
 		var rarity_color: Color = RARITY_COLORS.get(rarity, TEXT_MUTED)
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", _panel_style(PANEL_LIGHT, rarity_color, 2, 8))
+		card.add_theme_stylebox_override("panel", _panel_style(PANEL_LIGHT, rarity_color.darkened(0.25), 1, 6))
 		inventory_list.add_child(card)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -724,8 +758,8 @@ func _refresh() -> void:
 func _on_equip_pressed(weapon_id: String) -> void:
 	if WeaponManager.equip_weapon(selected_character, weapon_id):
 		status_label.text = "%s equipped." % WeaponManager.get_weapon_name(weapon_id)
-		if tutorial_active and tutorial_step == 3:
-			tutorial_step = 4
+		if tutorial_active and tutorial_step == 4:
+			tutorial_step = 5
 			_update_tutorial()
 			if is_instance_valid(tutorial_overlay):
 				tutorial_overlay.visible = true

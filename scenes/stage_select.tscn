@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://x6on5sbrsqs6" path="res://scripts/stage_select.gd" id="1_tne6o"]
 
-[node name="StageSelect" type="Control" unique_id=540550779]
+[node name="StageSelect" type="Control" unique_id=2101161610]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -10,46 +10,3 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_tne6o")
-
-[node name="Background" type="ColorRect" parent="." unique_id=2023275485]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(1, 1, 1, 0)
-
-[node name="CenterContainer" type="CenterContainer" parent="." unique_id=573364696]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=2128910285]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Label" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1397759240]
-layout_mode = 2
-text = "SELECT YOUR STAGE"
-
-[node name="Stage1Button" type="Button" parent="CenterContainer/VBoxContainer" unique_id=732932426]
-layout_mode = 2
-text = "BROKEN KINGDOM"
-
-[node name="Stage2Button" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1123413178]
-layout_mode = 2
-text = "THE DEEP"
-
-[node name="Stage3Button" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1757616808]
-layout_mode = 2
-text = "ETERNAL STRIFE"
-
-[node name="Stage4Button" type="Button" parent="CenterContainer/VBoxContainer" unique_id=825254170]
-layout_mode = 2
-text = "THE WILD PATH"

@@ -155,7 +155,8 @@ func _on_hitbox_input_event(
 
 
 func _on_alchemiter_clicked() -> void:
-	print("hello world")
+	# The Alchemiter is now activated by walking up to it and pressing E.
+	pass
 
 
 func _on_door_clicked() -> void:

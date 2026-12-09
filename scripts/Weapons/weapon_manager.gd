@@ -2,17 +2,6 @@ extends Node
 
 # Add this script as an Autoload called WeaponManager.
 
-const ROLL_COST := 50
-
-var grist: int = 0
-var gacha_free_roll_available: bool = true
-var gacha_tutorial_completed: bool = false
-var inventory: Array[String] = []
-var equipped: Dictionary = {
-	"John": "john_basic_hammer",
-	"Rose": "rose_basic_wand"
-}
-
 var weapon_data: Dictionary = {
 	"john_basic_hammer": {
 		"name": "Basic Hammer", "character": "John", "rarity": "Common",
@@ -103,90 +92,218 @@ const RARITY_CHANCES := [
 	{"rarity": "Legendary", "weight": 1}
 ]
 
+const BLUEPRINT_ROLL_COST := 50
+const CURRENCY_SYSTEM_VERSION := 2
+
+const CRAFTING_COSTS := {
+	"Common": 25,
+	"Uncommon": 50,
+	"Rare": 100,
+	"Epic": 200,
+	"Legendary": 400
+}
+
+# Enemy rewards. These can be balanced later without changing the systems.
+const BUILD_GRIST_PER_ENEMY := 10
+const BLUEPRINT_GRIST_PER_ENEMY := 2
+const CRAFTING_GRIST_PER_ENEMY := 5
+
+var build_grist: int = 0
+var blueprint_grist: int = 0
+var crafting_grist: int = 0
+
+# Compatibility with older scripts and older saves that still use "grist".
+var grist: int:
+	get:
+		return build_grist
+	set(value):
+		build_grist = maxi(0, value)
+
+var gacha_free_roll_available: bool = true
+var gacha_tutorial_completed: bool = false
+var inventory: Array[String] = []
+var blueprints: Array[String] = []
+var equipped: Dictionary = {
+	"John": "john_basic_hammer",
+	"Rose": "rose_basic_wand"
+}
+
 func _ready() -> void:
-	# Load the saved collection, or give the player starter weapons.
 	SaveManager.load_weapon_data()
 
 func _add_starting_weapons() -> void:
 	_add_weapon_to_inventory("john_basic_hammer")
 	_add_weapon_to_inventory("rose_basic_wand")
 
-# Remove duplicate weapons from the collection.
 func _add_weapon_to_inventory(weapon_id: String) -> void:
 	if weapon_data.has(weapon_id) and not inventory.has(weapon_id):
 		inventory.append(weapon_id)
 
-func add_grist(amount: int) -> void:
+func _add_blueprint(weapon_id: String) -> void:
+	if weapon_data.has(weapon_id) and not blueprints.has(weapon_id):
+		blueprints.append(weapon_id)
+
+func add_build_grist(amount: int) -> void:
 	if amount <= 0:
 		return
-	grist += amount
+	build_grist += amount
 	_save_data()
 
-func spend_grist(amount: int) -> bool:
-	if amount <= 0 or grist < amount:
+func spend_build_grist(amount: int) -> bool:
+	if amount <= 0 or build_grist < amount:
 		return false
-	grist -= amount
+	build_grist -= amount
 	_save_data()
 	return true
+
+func add_blueprint_grist(amount: int) -> void:
+	if amount <= 0:
+		return
+	blueprint_grist += amount
+	_save_data()
+
+func spend_blueprint_grist(amount: int) -> bool:
+	if amount <= 0 or blueprint_grist < amount:
+		return false
+	blueprint_grist -= amount
+	_save_data()
+	return true
+
+func add_crafting_grist(amount: int) -> void:
+	if amount <= 0:
+		return
+	crafting_grist += amount
+	_save_data()
+
+func spend_crafting_grist(amount: int) -> bool:
+	if amount <= 0 or crafting_grist < amount:
+		return false
+	crafting_grist -= amount
+	_save_data()
+	return true
+
+# Old method names now refer only to Build Grist.
+func add_grist(amount: int) -> void:
+	add_build_grist(amount)
+
+func spend_grist(amount: int) -> bool:
+	return spend_build_grist(amount)
+
+func get_crafting_cost(weapon_id: String) -> int:
+	if not weapon_data.has(weapon_id):
+		return -1
+	var rarity := str(weapon_data[weapon_id].get("rarity", "Common"))
+	return int(CRAFTING_COSTS.get(rarity, CRAFTING_COSTS["Common"]))
+
+func has_blueprint(weapon_id: String) -> bool:
+	return blueprints.has(weapon_id)
+
+func is_weapon_crafted(weapon_id: String) -> bool:
+	return inventory.has(weapon_id)
+
+func get_blueprints_for(character: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for weapon_id in blueprints:
+		if not weapon_data.has(weapon_id):
+			continue
+		var data: Dictionary = weapon_data[weapon_id]
+		if str(data.get("character", "")) != character:
+			continue
+		var item := data.duplicate(true)
+		item["id"] = weapon_id
+		item["crafted"] = inventory.has(weapon_id)
+		item["crafting_cost"] = get_crafting_cost(weapon_id)
+		result.append(item)
+	return result
+
+func craft_weapon(weapon_id: String) -> Dictionary:
+	if not weapon_data.has(weapon_id):
+		return {"success": false, "message": "That weapon does not exist."}
+	if not blueprints.has(weapon_id):
+		return {"success": false, "message": "You do not own this weapon blueprint."}
+	if inventory.has(weapon_id):
+		return {"success": false, "message": "This weapon has already been crafted."}
+
+	var cost := get_crafting_cost(weapon_id)
+	if not spend_crafting_grist(cost):
+		return {
+			"success": false,
+			"message": "Not enough Crafting Grist. This weapon costs %d." % cost
+		}
+
+	_add_weapon_to_inventory(weapon_id)
+	_save_data()
+	var result: Dictionary = weapon_data[weapon_id].duplicate(true)
+	result["id"] = weapon_id
+	result["success"] = true
+	result["message"] = "%s crafted successfully." % str(result.get("name", "Weapon"))
+	return result
 
 func roll_tutorial_weapon(character: String) -> Dictionary:
 	if character != "John" and character != "Rose":
 		return {"success": false, "message": "Choose John or Rose first."}
-
 	if not gacha_free_roll_available:
 		return {"success": false, "message": "The free first summon has already been claimed."}
 
-	var guaranteed_id := "john_greatsword" if character == "John" else "rose_dark_tome"
-	if not weapon_data.has(guaranteed_id):
+	var weapon_id := "john_greatsword" if character == "John" else "rose_dark_tome"
+	if not weapon_data.has(weapon_id):
 		return {"success": false, "message": "The tutorial weapon is missing."}
 
 	gacha_free_roll_available = false
-	var result: Dictionary = weapon_data[guaranteed_id].duplicate(true)
-	result["id"] = guaranteed_id
-	result["success"] = true
-	result["duplicate"] = inventory.has(guaranteed_id)
-	_add_weapon_to_inventory(guaranteed_id)
+	_add_blueprint(weapon_id)
 	_save_data()
+
+	# The first summon unlocks a blueprint only. The player must craft it.
+	var result: Dictionary = weapon_data[weapon_id].duplicate(true)
+	result["id"] = weapon_id
+	result["success"] = true
+	result["duplicate"] = false
+	result["blueprint_unlocked"] = true
+	result["crafted"] = false
 	return result
 
 func roll_weapon(character: String) -> Dictionary:
 	if character != "John" and character != "Rose":
 		return {"success": false, "message": "Choose John or Rose first."}
-
-	if not spend_grist(ROLL_COST):
-		return {"success": false, "message": "Not enough Grist. A roll costs %d." % ROLL_COST}
+	if not spend_blueprint_grist(BLUEPRINT_ROLL_COST):
+		return {
+			"success": false,
+			"message": "Not enough Blueprint Grist. A roll costs %d." % BLUEPRINT_ROLL_COST
+		}
 
 	var rarity := _roll_rarity()
 	var possible_weapons: Array[String] = []
+	for weapon_key in weapon_data.keys():
+		var data: Dictionary = weapon_data[weapon_key]
+		if str(data.get("character", "")) == character and str(data.get("rarity", "")) == rarity:
+			possible_weapons.append(str(weapon_key))
 
-	for weapon_id in weapon_data.keys():
-		var data: Dictionary = weapon_data[weapon_id]
-		if data["character"] == character and data["rarity"] == rarity:
-			possible_weapons.append(str(weapon_id))
-
-	# Use the next lower rarity if this rarity has no weapons.
+	# If the rolled rarity has no weapon for this character, use the closest available lower rarity.
 	if possible_weapons.is_empty():
-		for fallback in ["Rare", "Uncommon", "Common"]:
-			for weapon_id in weapon_data.keys():
-				var data: Dictionary = weapon_data[weapon_id]
-				if data["character"] == character and data["rarity"] == fallback:
-					possible_weapons.append(str(weapon_id))
+		var fallback_rarities := ["Epic", "Rare", "Uncommon", "Common"]
+		for fallback in fallback_rarities:
+			for weapon_key in weapon_data.keys():
+				var data: Dictionary = weapon_data[weapon_key]
+				if str(data.get("character", "")) == character and str(data.get("rarity", "")) == fallback:
+					possible_weapons.append(str(weapon_key))
 			if not possible_weapons.is_empty():
 				break
 
 	if possible_weapons.is_empty():
-		add_grist(ROLL_COST)
-		return {"success": false, "message": "No weapons are configured for this character."}
+		add_blueprint_grist(BLUEPRINT_ROLL_COST)
+		return {"success": false, "message": "No weapon blueprints are configured for this character."}
 
 	var result_id: String = possible_weapons.pick_random()
-	var was_duplicate := inventory.has(result_id)
-	_add_weapon_to_inventory(result_id)
+	var was_duplicate := blueprints.has(result_id)
+	_add_blueprint(result_id)
 	_save_data()
 
 	var result: Dictionary = weapon_data[result_id].duplicate(true)
 	result["id"] = result_id
 	result["success"] = true
 	result["duplicate"] = was_duplicate
+	result["blueprint_unlocked"] = not was_duplicate
+	result["crafted"] = inventory.has(result_id)
 	return result
 
 func _roll_rarity() -> String:
@@ -199,13 +316,10 @@ func _roll_rarity() -> String:
 	return "Common"
 
 func equip_weapon(character: String, weapon_id: String) -> bool:
-	if not weapon_data.has(weapon_id):
+	if not weapon_data.has(weapon_id) or not inventory.has(weapon_id):
 		return false
-	if not inventory.has(weapon_id):
+	if str(weapon_data[weapon_id].get("character", "")) != character:
 		return false
-	if str(weapon_data[weapon_id]["character"]) != character:
-		return false
-
 	equipped[character] = weapon_id
 	_save_data()
 	return true
@@ -236,81 +350,110 @@ func get_weapon_bonuses(character: String) -> Dictionary:
 
 func get_inventory_for(character: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var seen_ids: Dictionary = {}
-
 	for weapon_id in inventory:
-		if seen_ids.has(weapon_id):
-			continue
-		seen_ids[weapon_id] = true
-
 		if not weapon_data.has(weapon_id):
 			continue
-
 		var data: Dictionary = weapon_data[weapon_id]
-		if str(data["character"]) == character:
+		if str(data.get("character", "")) == character:
 			var item: Dictionary = data.duplicate(true)
 			item["id"] = weapon_id
 			result.append(item)
-
 	return result
 
 func get_weapon_name(weapon_id: String) -> String:
 	if weapon_data.has(weapon_id):
-		return str(weapon_data[weapon_id]["name"])
+		return str(weapon_data[weapon_id].get("name", "Weapon"))
 	return "No Weapon"
 
 func get_save_data() -> Dictionary:
 	return {
-		"grist": grist,
+		"currency_system_version": CURRENCY_SYSTEM_VERSION,
+		"build_grist": build_grist,
+		"blueprint_grist": blueprint_grist,
+		"crafting_grist": crafting_grist,
+		"grist": build_grist,
 		"inventory": inventory.duplicate(),
+		"blueprints": blueprints.duplicate(),
 		"equipped": equipped.duplicate(true),
 		"gacha_free_roll_available": gacha_free_roll_available,
 		"gacha_tutorial_completed": gacha_tutorial_completed
 	}
 
 func load_save_data(data: Dictionary) -> void:
-	grist = maxi(0, int(data.get("grist", 0)))
+	var saved_version := int(data.get("currency_system_version", 0))
+	build_grist = maxi(0, int(data.get("build_grist", data.get("grist", 0))))
+	blueprint_grist = maxi(0, int(data.get("blueprint_grist", 0)))
+	crafting_grist = maxi(0, int(data.get("crafting_grist", 0)))
 	gacha_free_roll_available = bool(data.get("gacha_free_roll_available", true))
 	gacha_tutorial_completed = bool(data.get("gacha_tutorial_completed", false))
+
 	inventory.clear()
+	blueprints.clear()
 
 	var saved_inventory: Variant = data.get("inventory", [])
 	if saved_inventory is Array:
-		for weapon_id in saved_inventory:
-			var id := str(weapon_id)
-			if weapon_data.has(id) and not inventory.has(id):
-				inventory.append(id)
+		for saved_id in saved_inventory:
+			var weapon_id := str(saved_id)
+			if not weapon_data.has(weapon_id):
+				continue
+			if saved_version < CURRENCY_SYSTEM_VERSION and weapon_id not in ["john_basic_hammer", "rose_basic_wand"]:
+				# Old Gacha rolls went straight into inventory. Convert those rolls
+				# into blueprints so they must be crafted under the new system.
+				_add_blueprint(weapon_id)
+			else:
+				_add_weapon_to_inventory(weapon_id)
+
+	var saved_blueprints: Variant = data.get("blueprints", [])
+	if saved_blueprints is Array:
+		for saved_id in saved_blueprints:
+			_add_blueprint(str(saved_id))
 
 	equipped = {
 		"John": "john_basic_hammer",
 		"Rose": "rose_basic_wand"
 	}
-
 	var saved_equipped: Variant = data.get("equipped", {})
 	if saved_equipped is Dictionary:
 		for character in ["John", "Rose"]:
 			var weapon_id := str(saved_equipped.get(character, equipped[character]))
 			if weapon_data.has(weapon_id):
-				if str(weapon_data[weapon_id]["character"]) == character and inventory.has(weapon_id):
+				if str(weapon_data[weapon_id].get("character", "")) == character and inventory.has(weapon_id):
 					equipped[character] = weapon_id
 
 	_add_starting_weapons()
+	_add_blueprint("john_basic_hammer")
+	_add_blueprint("rose_basic_wand")
+	# Persist the migration once so old inventory entries are not converted again.
+	if saved_version < CURRENCY_SYSTEM_VERSION:
+		_save_data()
 
 func reset_for_new_game() -> void:
-	grist = 0
+	build_grist = 0
+	blueprint_grist = 0
+	crafting_grist = 0
 	gacha_free_roll_available = true
 	gacha_tutorial_completed = false
 	inventory.clear()
+	blueprints.clear()
 	equipped = {
 		"John": "john_basic_hammer",
 		"Rose": "rose_basic_wand"
 	}
 	_add_starting_weapons()
+	_add_blueprint("john_basic_hammer")
+	_add_blueprint("rose_basic_wand")
+	_save_data()
 
 func add_all_weapons() -> void:
-	for weapon_id in weapon_data.keys():
-		if not inventory.has(str(weapon_id)):
-			inventory.append(str(weapon_id))
+	for weapon_key in weapon_data.keys():
+		var weapon_id := str(weapon_key)
+		_add_blueprint(weapon_id)
+		_add_weapon_to_inventory(weapon_id)
+	_save_data()
+
+func add_all_blueprints() -> void:
+	for weapon_key in weapon_data.keys():
+		_add_blueprint(str(weapon_key))
 	_save_data()
 
 func reset_inventory() -> void:
@@ -326,6 +469,5 @@ func save_tutorial_progress() -> void:
 	_save_data()
 
 func _save_data() -> void:
-	# Save weapon data with the active game.
 	if is_instance_valid(SaveManager):
 		SaveManager.save_weapon_data(get_save_data())
