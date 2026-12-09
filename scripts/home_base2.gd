@@ -5,7 +5,6 @@ enum StatesEnum {IDLE = 0, PLACING = 1, MOVING = 2, REVISING = 3}
 const FURNITURE_SCENE: PackedScene = preload("res://scenes/furniture.tscn")
 const PAUSE_MENU_SCENE: PackedScene = preload("res://scenes/pause_menu.tscn")
 const GACHA_MENU_SCENE: PackedScene = preload("res://scenes/gacha_menu.tscn")
-const HOME_BASE_PLAYER_SCRIPT: Script = preload("res://scripts/home_base_player.gd")
 const TUTORIAL_MANAGER_SCRIPT: Script = preload("res://scripts/tutorial/tutorial_manager.gd")
 const STAGE_SELECT_PATH := "res://scenes/stage_select.tscn"
 const MAIN_MENU_PATH := "res://scenes/main_menu.tscn"
@@ -28,10 +27,7 @@ var gacha_menu: Control
 var ui_layer: CanvasLayer
 var home_ui: Control
 var menu_open := false
-var home_player: CharacterBody2D
 var tutorial_manager: Node
-var interaction_prompt: Label
-var nearby_interaction: String = ""
 
 
 func _ready() -> void:
@@ -48,7 +44,6 @@ func _ready() -> void:
 
 	update_occupied_slots()
 	_create_tutorial_manager()
-	_create_home_player()
 
 
 func _input(event: InputEvent) -> void:
@@ -78,12 +73,6 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if event.keycode == KEY_E and not menu_open and state == StatesEnum.IDLE:
-		if tutorial_manager != null and bool(tutorial_manager.get("tutorial_active")):
-			return
-		if not nearby_interaction.is_empty():
-			_interact_with_nearby_object()
-			get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -114,12 +103,6 @@ func _process(_delta: float) -> void:
 	var build_grist_label := home_ui.get_node_or_null("BuildGristLabel") as Label
 	if build_grist_label != null:
 		build_grist_label.text = "BUILD GRIST: %d" % WeaponManager.build_grist
-	_update_player_control()
-	_update_interaction_prompt()
-	if is_instance_valid(home_player):
-		var follow_camera := get_node_or_null("Camera2D") as Camera2D
-		if follow_camera != null:
-			follow_camera.position = home_player.position
 
 	match state:
 		StatesEnum.PLACING:
@@ -158,74 +141,6 @@ func _create_tutorial_manager() -> void:
 	add_child(tutorial_manager)
 
 
-func _create_home_player() -> void:
-	var floor_rect: Rect2i = map.get_used_rect()
-	var center_tile: Vector2i = floor_rect.position + floor_rect.size / 2
-	var player := CharacterBody2D.new()
-	player.name = "HomeBasePlayer"
-	player.set_script(HOME_BASE_PLAYER_SCRIPT)
-	player.position = map.map_to_local(center_tile)
-	add_child(player)
-	home_player = player
-
-	var first_corner: Vector2 = map.map_to_local(floor_rect.position)
-	var last_corner: Vector2 = map.map_to_local(floor_rect.position + floor_rect.size - Vector2i.ONE)
-	var bounds_position := Vector2(minf(first_corner.x, last_corner.x), minf(first_corner.y, last_corner.y))
-	var bounds_end := Vector2(maxf(first_corner.x, last_corner.x), maxf(first_corner.y, last_corner.y))
-	for piece: Furniture in furniture_list:
-		if not is_instance_valid(piece):
-			continue
-		if _get_furniture_interaction_type(piece) != "":
-			bounds_position.x = minf(bounds_position.x, piece.position.x - 90.0)
-			bounds_position.y = minf(bounds_position.y, piece.position.y - 70.0)
-			bounds_end.x = maxf(bounds_end.x, piece.position.x + 90.0)
-			bounds_end.y = maxf(bounds_end.y, piece.position.y + 70.0)
-	if home_player.get("movement_bounds") != null:
-		home_player.set("movement_bounds", Rect2(bounds_position + Vector2(35, 20), bounds_end - bounds_position - Vector2(70, 40)))
-
-	var camera := get_node_or_null("Camera2D") as Camera2D
-	if camera != null:
-		camera.position = player.position
-
-
-func _update_player_control() -> void:
-	if not is_instance_valid(home_player):
-		return
-	var tutorial_is_open := tutorial_manager != null and bool(tutorial_manager.get("tutorial_active"))
-	var can_move := state == StatesEnum.IDLE and not menu_open and not tutorial_is_open
-	home_player.set("movement_enabled", can_move)
-
-
-func _update_interaction_prompt() -> void:
-	if not is_instance_valid(interaction_prompt):
-		return
-	nearby_interaction = ""
-	if not is_instance_valid(home_player) or menu_open or state != StatesEnum.IDLE:
-		interaction_prompt.visible = false
-		return
-	if tutorial_manager != null and bool(tutorial_manager.get("tutorial_active")):
-		interaction_prompt.visible = false
-		return
-
-	var closest_distance := 115.0
-	for piece: Furniture in furniture_list:
-		if not is_instance_valid(piece):
-			continue
-		var interaction_type := _get_furniture_interaction_type(piece)
-		if interaction_type.is_empty():
-			continue
-		var distance := home_player.global_position.distance_to(piece.global_position)
-		if distance <= closest_distance:
-			closest_distance = distance
-			nearby_interaction = interaction_type
-
-	interaction_prompt.visible = not nearby_interaction.is_empty()
-	if nearby_interaction == "alchemiter":
-		interaction_prompt.text = "E   USE ALCHEMITER"
-	elif nearby_interaction == "door":
-		interaction_prompt.text = "E   SELECT EXPEDITION"
-
-
 func _get_furniture_interaction_type(piece: Furniture) -> String:
 	var furniture_id := piece.furniture_id.to_lower()
 	var furniture_function := str(piece.function).to_lower()
@@ -237,25 +152,20 @@ func _get_furniture_interaction_type(piece: Furniture) -> String:
 	return ""
 
 
-func _interact_with_nearby_object() -> void:
-	match nearby_interaction:
-		"alchemiter":
-			var steps: Array[String] = [
-				"The Alchemiter is where you discover weapon blueprints. Walk up to it and press E whenever you want to use it.",
-				"Blueprint Grist pays for rolls. A roll unlocks a blueprint, but does not give you the weapon. Open Weapon Forge to spend Crafting Grist and build it."
-			]
-			tutorial_manager.start_tutorial("alchemiter_intro", "THE ALCHEMITER", steps, _open_gacha_menu)
-			if tutorial_manager.is_completed("alchemiter_intro"):
-				_open_gacha_menu()
-		"door":
-			var steps: Array[String] = [
-				"This door leads out of your base and into the expedition menu.",
-				"Choose an unlocked stage. Each stage has its own enemies and difficulty.",
-				"Win battles to earn Grist, then return here to roll blueprints, craft weapons, and improve your base."
-			]
-			tutorial_manager.start_tutorial("expedition_intro", "YOUR FIRST EXPEDITION", steps, _open_level_select)
-			if tutorial_manager.is_completed("expedition_intro"):
-				_open_level_select()
+func _on_alchemiter_clicked() -> void:
+	if menu_open or state != StatesEnum.IDLE:
+		return
+	if tutorial_manager != null and bool(tutorial_manager.get("tutorial_active")):
+		return
+
+	var steps: Array[String] = [
+		"The Alchemiter is where you discover weapon blueprints. Click it whenever you want to use it.",
+		"Blueprint Grist pays for rolls. A roll unlocks a blueprint, but does not give you the weapon. Open Weapon Forge to spend Crafting Grist and build it."
+	]
+	if tutorial_manager != null and not tutorial_manager.is_completed("alchemiter_intro"):
+		tutorial_manager.start_tutorial("alchemiter_intro", "THE ALCHEMITER", steps, _open_gacha_menu)
+	else:
+		_open_gacha_menu()
 
 
 func _on_gacha_menu_closed() -> void:
@@ -583,19 +493,6 @@ func _create_ui_layer() -> void:
 	build_grist_label.text = "BUILD GRIST: %d" % WeaponManager.build_grist
 	home_ui.add_child(build_grist_label)
 
-	interaction_prompt = Label.new()
-	interaction_prompt.name = "InteractionPrompt"
-	interaction_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	interaction_prompt.position = Vector2(-170, -72)
-	interaction_prompt.size = Vector2(340, 42)
-	interaction_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	interaction_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	interaction_prompt.add_theme_font_size_override("font_size", 18)
-	interaction_prompt.add_theme_color_override("font_color", Color("#f4f1df"))
-	interaction_prompt.text = ""
-	interaction_prompt.visible = false
-	interaction_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	home_ui.add_child(interaction_prompt)
 
 	var revise_button := home_ui.get_node("ReviseButton") as Button
 	revise_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)

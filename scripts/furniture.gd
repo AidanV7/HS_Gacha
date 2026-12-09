@@ -155,8 +155,9 @@ func _on_hitbox_input_event(
 
 
 func _on_alchemiter_clicked() -> void:
-	# The Alchemiter is now activated by walking up to it and pressing E.
-	pass
+	var home_base := get_parent()
+	if home_base != null and home_base.has_method("_on_alchemiter_clicked"):
+		home_base.call("_on_alchemiter_clicked")
 
 
 func _on_door_clicked() -> void:

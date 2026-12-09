@@ -3,7 +3,9 @@ extends Node
 const NORMAL_ENEMY_XP := 25
 const BOSS_ENEMY_XP := 100
 const STAGE_CLEAR_XP := 50
-const GRIST_PER_ENEMY := 10
+const BUILD_GRIST_PER_ENEMY := 10
+const BLUEPRINT_GRIST_PER_ENEMY := 2
+const CRAFTING_GRIST_PER_ENEMY := 5
 
 var battle: Node
 var turn_busy := false
@@ -108,11 +110,15 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 		battle.call("_tutorial_action_completed", "attack")
 
 	if not selected_unit.is_alive():
-		_set_message("You defeated %s! +%d Grist." % [
+		_set_message("You defeated %s! +%d Build, +%d Blueprint, +%d Crafting Grist." % [
 			selected_unit.display_name,
-			GRIST_PER_ENEMY
+			BUILD_GRIST_PER_ENEMY,
+			BLUEPRINT_GRIST_PER_ENEMY,
+			CRAFTING_GRIST_PER_ENEMY
 		])
-		WeaponManager.add_grist(GRIST_PER_ENEMY)
+		WeaponManager.add_build_grist(BUILD_GRIST_PER_ENEMY)
+		WeaponManager.add_blueprint_grist(BLUEPRINT_GRIST_PER_ENEMY)
+		WeaponManager.add_crafting_grist(CRAFTING_GRIST_PER_ENEMY)
 
 		var xp_reward := BOSS_ENEMY_XP if bool(battle.get("is_boss_stage")) else NORMAL_ENEMY_XP
 		battle.call("_award_character_xp", xp_reward)
