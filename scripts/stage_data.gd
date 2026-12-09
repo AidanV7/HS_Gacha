@@ -15,7 +15,7 @@ func _ready() -> void:
 	map_rng.randomize()
 	_build_stages()
 	load_progress()
-
+	
 
 func _build_stages() -> void:
 	stages.clear()
@@ -76,6 +76,8 @@ func _build_stages() -> void:
 			enemy = "Lusus Brute"
 
 		var boss: bool = stage_in_level == 3
+		if i == TOTAL_STAGES - 1:
+			enemy = "Vriska"
 
 		stages.append({
 			"stage_index": i,

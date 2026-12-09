@@ -4,6 +4,7 @@ const ImpScript = preload("res://scripts/enemies/imp.gd")
 const ArcherScript = preload("res://scripts/enemies/archer.gd")
 const SprinterScript = preload("res://scripts/enemies/sprinter.gd")
 const LususBruteScript = preload("res://scripts/enemies/lusus_brute.gd")
+const VriskaScript = preload("res://scripts/enemies/vriska.gd")
 
 var battle: Node
 
@@ -82,6 +83,11 @@ func spawn_enemies() -> void:
 func create_enemy(requested_name: String) -> EnemyBase:
 	var enemy_name_lower := requested_name.to_lower()
 	var enemy_script: Script = ImpScript
+	
+	if enemy_name_lower.contains("vriska"):
+		enemy_script = VriskaScript
+	elif enemy_name_lower.contains("archer") or enemy_name_lower.contains("ranged"):
+		enemy_script = ArcherScript
 
 	if enemy_name_lower.contains("archer") or enemy_name_lower.contains("ranged"):
 		enemy_script = ArcherScript

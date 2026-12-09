@@ -333,11 +333,15 @@ func _show_hit_feedback(tile: Vector2i, damage: int, critical: bool, target_is_p
 		return
 
 	board.call("show_damage_number", tile, damage, critical, target_is_player)
-	board.call(
-		"show_hit_flash",
-		tile,
-		Color("#ff6878") if target_is_player else Color("#fff0a6")
-	)
+
+	# Rose already spawns a full weapon VFX on hit, so skip the yellow circle flash for her attacks.
+	var is_rose_attack := not target_is_player and str(battle.get("selected_character")).strip_edges().to_lower() == "rose"
+	if not is_rose_attack:
+		board.call(
+			"show_hit_flash",
+			tile,
+			Color("#ff6878") if target_is_player else Color("#fff0a6")
+		)
 
 func _show_weapon_effect(effect_name: String, tile: Vector2i) -> void:
 	if not is_instance_valid(battle):
