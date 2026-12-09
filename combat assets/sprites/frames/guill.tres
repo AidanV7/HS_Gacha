@@ -1,0 +1,91 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://26rxc7hcey5x"]
+
+[ext_resource type="Texture2D" uid="uid://hwqa3clurbuw" path="res://combat assets/sprites/sheets/vriska-sprite-Sheet.png" id="1_2wywc"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gwtun"]
+atlas = ExtResource("1_2wywc")
+region = Rect2(1280, 1024, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_u23b4"]
+atlas = ExtResource("1_2wywc")
+region = Rect2(1536, 1024, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r8tun"]
+atlas = ExtResource("1_2wywc")
+region = Rect2(1792, 1024, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vgrmi"]
+atlas = ExtResource("1_2wywc")
+region = Rect2(2048, 1024, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dcah2"]
+atlas = ExtResource("1_2wywc")
+region = Rect2(2304, 1024, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_exxgw"]
+atlas = ExtResource("1_2wywc")
+region = Rect2(0, 1024, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qk4kq"]
+atlas = ExtResource("1_2wywc")
+region = Rect2(256, 1024, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bq5hi"]
+atlas = ExtResource("1_2wywc")
+region = Rect2(512, 1024, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qoliw"]
+atlas = ExtResource("1_2wywc")
+region = Rect2(768, 1024, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s6jv4"]
+atlas = ExtResource("1_2wywc")
+region = Rect2(1024, 1024, 256, 256)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gwtun")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u23b4")
+}],
+"loop": 1,
+"name": &"fall",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r8tun")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vgrmi")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dcah2")
+}],
+"loop": 1,
+"name": &"impact",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_exxgw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qk4kq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bq5hi")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qoliw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s6jv4")
+}],
+"loop": 1,
+"name": &"phase_in",
+"speed": 5.0
+}]
