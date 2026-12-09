@@ -9,8 +9,8 @@ class_name SS2D_SnapPopup
 
 
 func get_snap_offset() -> Vector2:
-	return Vector2(snap_offset_x.value, snap_offset_y.value)
+    return Vector2(snap_offset_x.value, snap_offset_y.value)
 
 
 func get_snap_step() -> Vector2:
-	return Vector2(snap_step_x.value, snap_step_y.value)
+    return Vector2(snap_step_x.value, snap_step_y.value)

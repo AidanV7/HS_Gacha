@@ -26,56 +26,56 @@ class_name SS2D_Material_Edge_Metadata
 
 
 func _to_string() -> String:
-	return "%s | %s" % [str(edge_material), normal_range]
+    return "%s | %s" % [str(edge_material), normal_range]
 
 
 func set_render(b: bool) -> void:
-	render = b
-	emit_changed()
+    render = b
+    emit_changed()
 
 
 func set_edge_material(m: SS2D_Material_Edge) -> void:
-	if edge_material != null:
-		if edge_material.is_connected("changed", self._on_edge_changed):
-			edge_material.disconnect("changed", self._on_edge_changed)
-	edge_material = m
-	if edge_material != null:
-		edge_material.connect("changed", self._on_edge_changed)
-	emit_changed()
+    if edge_material != null:
+        if edge_material.is_connected("changed", self._on_edge_changed):
+            edge_material.disconnect("changed", self._on_edge_changed)
+    edge_material = m
+    if edge_material != null:
+        edge_material.connect("changed", self._on_edge_changed)
+    emit_changed()
 
 
 func set_normal_range(nr: SS2D_NormalRange) -> void:
-	if nr == null:
-		return
-	if normal_range.is_connected("changed", self._on_edge_changed):
-		normal_range.disconnect("changed", self._on_edge_changed)
-	normal_range = nr
-	normal_range.connect("changed", self._on_edge_changed)
-	emit_changed()
+    if nr == null:
+        return
+    if normal_range.is_connected("changed", self._on_edge_changed):
+        normal_range.disconnect("changed", self._on_edge_changed)
+    normal_range = nr
+    normal_range.connect("changed", self._on_edge_changed)
+    emit_changed()
 
 
 func set_weld(b: bool) -> void:
-	weld = b
-	emit_changed()
+    weld = b
+    emit_changed()
 
 func set_taper_sharp_corners(val: bool) -> void:
-	taper_sharp_corners = val
-	emit_changed()
+    taper_sharp_corners = val
+    emit_changed()
 
 func set_z_index(z: int) -> void:
-	z_index = z
-	emit_changed()
+    z_index = z
+    emit_changed()
 
 
 func set_z_as_relative(b: bool) -> void:
-	z_as_relative = b
-	emit_changed()
+    z_as_relative = b
+    emit_changed()
 
 
 func set_offset(f: float) -> void:
-	offset = f
-	emit_changed()
+    offset = f
+    emit_changed()
 
 
 func _on_edge_changed() -> void:
-	emit_changed()
+    emit_changed()

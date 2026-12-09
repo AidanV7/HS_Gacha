@@ -8,16 +8,16 @@ extends RefCounted
 # @virtual
 ## Returns string to be used as a name in editor History tab.
 func get_name() -> String:
-	return "UntitledAction"
+    return "UntitledAction"
 
 
 # @virtual
 ## Do action here.
 func do() -> void:
-	pass
+    pass
 
 
 # @virtual
 ## Undo action here.
 func undo() -> void:
-	pass
+    pass

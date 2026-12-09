@@ -24,12 +24,17 @@ WeaponManager="*uid://d3ob5f4oydca5"
 DevMenu="*uid://bnbcpo0eblfoh"
 AudioManager="*uid://cgwpf1owiod5p"
 MusicManager="*uid://cfhb585fb2u1e"
+Dialogue="*uid://c1wlswoyu5a58"
 
 [display]
 
 window/size/mode=2
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[dotnet]
+
+project/assembly_name="HS_Gatch"
 
 [input]
 

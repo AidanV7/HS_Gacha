@@ -45,91 +45,91 @@ enum FITMODE {SQUISH_AND_STRETCH, CROP}
 # SETTERS #
 ###########
 func _set_textures(ta: Array[Texture2D]) -> void:
-	textures = ta
-	emit_changed()
+    textures = ta
+    emit_changed()
 
 
 func _set_textures_corner_outer(a: Array[Texture2D]) -> void:
-	textures_corner_outer = a
-	emit_changed()
+    textures_corner_outer = a
+    emit_changed()
 
 
 func _set_textures_corner_inner(a: Array[Texture2D]) -> void:
-	textures_corner_inner = a
-	emit_changed()
+    textures_corner_inner = a
+    emit_changed()
 
 
 func _set_textures_taper_left(a: Array[Texture2D]) -> void:
-	textures_taper_left = a
-	emit_changed()
+    textures_taper_left = a
+    emit_changed()
 
 
 func _set_textures_taper_right(a: Array[Texture2D]) -> void:
-	textures_taper_right = a
-	emit_changed()
+    textures_taper_right = a
+    emit_changed()
 
 func _set_textures_taper_corner_left(a: Array[Texture2D]) -> void:
-	textures_taper_corner_left = a
-	emit_changed()
+    textures_taper_corner_left = a
+    emit_changed()
 
 func _set_textures_taper_corner_right(a: Array[Texture2D]) -> void:
-	textures_taper_corner_right = a
-	emit_changed()
+    textures_taper_corner_right = a
+    emit_changed()
 
 func _set_randomize_texture(b: bool) -> void:
-	randomize_texture = b
-	emit_changed()
+    randomize_texture = b
+    emit_changed()
 
 
 func _set_use_corner(b: bool) -> void:
-	use_corner_texture = b
-	emit_changed()
+    use_corner_texture = b
+    emit_changed()
 
 
 func _set_use_taper(b: bool) -> void:
-	use_taper_texture = b
-	emit_changed()
+    use_taper_texture = b
+    emit_changed()
 
 
 func _set_fit_texture(fitmode: FITMODE) -> void:
-	fit_mode = fitmode
-	emit_changed()
+    fit_mode = fitmode
+    emit_changed()
 
 
 func _set_material(m: Material) -> void:
-	material = m
-	emit_changed()
+    material = m
+    emit_changed()
 
 
 ###########
 # GETTERS #
 ###########
 func get_texture(idx: int) -> Texture2D:
-	return _get_element(idx, textures)
+    return _get_element(idx, textures)
 
 
 func get_texture_corner_inner(idx: int) -> Texture2D:
-	return _get_element(idx, textures_corner_inner)
+    return _get_element(idx, textures_corner_inner)
 
 
 func get_texture_corner_outer(idx: int) -> Texture2D:
-	return _get_element(idx, textures_corner_outer)
+    return _get_element(idx, textures_corner_outer)
 
 
 func get_texture_taper_left(idx: int) -> Texture2D:
-	return _get_element(idx, textures_taper_left)
+    return _get_element(idx, textures_taper_left)
 
 
 func get_texture_taper_right(idx: int) -> Texture2D:
-	return _get_element(idx, textures_taper_right)
+    return _get_element(idx, textures_taper_right)
 
 
 func get_texture_taper_corner_left(idx: int) -> Texture2D:
-	return _get_element(idx, textures_taper_corner_left)
+    return _get_element(idx, textures_taper_corner_left)
 
 
 func get_texture_taper_corner_right(idx: int) -> Texture2D:
-	return _get_element(idx, textures_taper_corner_right)
+    return _get_element(idx, textures_taper_corner_right)
 
 
 #########
@@ -138,19 +138,19 @@ func get_texture_taper_corner_right(idx: int) -> Texture2D:
 
 ## Returns main texture used to visually identify this edge material
 func get_icon_texture() -> Texture2D:
-	if not textures.is_empty():
-		return textures[0]
-	return null
+    if not textures.is_empty():
+        return textures[0]
+    return null
 
 
 ############
 # INTERNAL #
 ############
 func _get_element(idx: int, a: Array) -> Variant:
-	if a.is_empty():
-		return null
-	return a[_adjust_idx(idx, a)]
+    if a.is_empty():
+        return null
+    return a[_adjust_idx(idx, a)]
 
 
 func _adjust_idx(idx: int, a: Array) -> int:
-	return idx % a.size()
+    return idx % a.size()

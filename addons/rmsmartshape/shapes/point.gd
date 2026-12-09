@@ -20,73 +20,73 @@ class_name SS2D_Point
 
 
 func _init(pos: Vector2 = Vector2.ZERO) -> void:
-	position = pos
+    position = pos
 
 
 func equals(other: SS2D_Point) -> bool:
-	return other and \
-		position == other.position and \
-		point_in == other.point_in and \
-		point_out == other.point_out and \
-		texture_idx == other.texture_idx and \
-		flip == other.flip and \
-		width == other.width
+    return other and \
+        position == other.position and \
+        point_in == other.point_in and \
+        point_out == other.point_out and \
+        texture_idx == other.texture_idx and \
+        flip == other.flip and \
+        width == other.width
 
 
 func _set_position(v: Vector2) -> void:
-	if position != v:
-		position = v
-		emit_changed()
+    if position != v:
+        position = v
+        emit_changed()
 
 
 func _set_point_in(v: Vector2) -> void:
-	if point_in != v:
-		point_in = v
-		emit_changed()
+    if point_in != v:
+        point_in = v
+        emit_changed()
 
 
 func _set_point_out(v: Vector2) -> void:
-	if point_out != v:
-		point_out = v
-		emit_changed()
+    if point_out != v:
+        point_out = v
+        emit_changed()
 
 
 func _set_properties(other: SS2D_VertexProperties) -> void:
-	if not other:  # Happens when duplicate()ing an SS2D_Point
-		return
+    if not other:  # Happens when duplicate()ing an SS2D_Point
+        return
 
-	if texture_idx != other.texture_idx or flip != other.flip or width != other.width:
-		# This generates warnings upon scene load but it's unavoidable
-		SS2D_PluginFunctionality.show_deprecation_warning("SS2D_VertexProperties", "SS2D_Point members", "A scene re-save likely fixes this warning.")
+    if texture_idx != other.texture_idx or flip != other.flip or width != other.width:
+        # This generates warnings upon scene load but it's unavoidable
+        SS2D_PluginFunctionality.show_deprecation_warning("SS2D_VertexProperties", "SS2D_Point members", "A scene re-save likely fixes this warning.")
 
-	# Copy values to members but leave `properties` null to update scene files.
-	texture_idx = other.texture_idx
-	flip = other.flip
-	width = other.width
+    # Copy values to members but leave `properties` null to update scene files.
+    texture_idx = other.texture_idx
+    flip = other.flip
+    width = other.width
 
 
 func _get_properties() -> SS2D_VertexProperties:
-	# This will break existing user code (if any), but it's the only effective way to prevent saving and ID changing.
-	return null
+    # This will break existing user code (if any), but it's the only effective way to prevent saving and ID changing.
+    return null
 
 
 func set_texture_idx(i: int) -> void:
-	if texture_idx != i:
-		texture_idx = i
-		emit_changed()
+    if texture_idx != i:
+        texture_idx = i
+        emit_changed()
 
 
 func set_flip(b: bool) -> void:
-	if flip != b:
-		flip = b
-		emit_changed()
+    if flip != b:
+        flip = b
+        emit_changed()
 
 
 func set_width(w: float) -> void:
-	if width != w:
-		width = w
-		emit_changed()
+    if width != w:
+        width = w
+        emit_changed()
 
 
 func _to_string() -> String:
-	return "<SS2D_Point %s>" % [position]
+    return "<SS2D_Point %s>" % [position]

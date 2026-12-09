@@ -49,14 +49,14 @@ var _uuid: PackedByteArray = PackedByteArray()
 ## RFC 9562: UUIDv4 is meant for generating UUIDs from truly random or
 ## pseudorandom numbers.
 static func v4() -> UUID:
-	var uuid: UUID = UUID.new()
-	uuid._uuid.encode_u32(0, randi())
-	uuid._uuid.encode_u32(4, randi())
-	uuid._uuid.encode_u32(8, randi())
-	uuid._uuid.encode_u32(12, randi())
-	uuid._uuid[6] = (uuid._uuid[6] & 0x0f) | 0x40
-	uuid._uuid[8] = (uuid._uuid[8] & 0x3f) | 0x80
-	return uuid
+    var uuid: UUID = UUID.new()
+    uuid._uuid.encode_u32(0, randi())
+    uuid._uuid.encode_u32(4, randi())
+    uuid._uuid.encode_u32(8, randi())
+    uuid._uuid.encode_u32(12, randi())
+    uuid._uuid[6] = (uuid._uuid[6] & 0x0f) | 0x40
+    uuid._uuid[8] = (uuid._uuid[8] & 0x3f) | 0x80
+    return uuid
 
 
 ## Creates a UUIDv4 using Godot's cryptographic functionalities. If
@@ -65,11 +65,11 @@ static func v4() -> UUID:
 ## RFC 9562: UUIDv4 is meant for generating UUIDs from truly random or
 ## pseudorandom numbers.
 static func v4_secure() -> UUID:
-	var uuid: UUID = UUID.new()
-	uuid._uuid = _crypto.generate_random_bytes(_UUID_SIZE)
-	uuid._uuid[6] = (uuid._uuid[6] & 0x0f) | 0x40
-	uuid._uuid[8] = (uuid._uuid[8] & 0x3f) | 0x80
-	return uuid
+    var uuid: UUID = UUID.new()
+    uuid._uuid = _crypto.generate_random_bytes(_UUID_SIZE)
+    uuid._uuid[6] = (uuid._uuid[6] & 0x0f) | 0x40
+    uuid._uuid[8] = (uuid._uuid[8] & 0x3f) | 0x80
+    return uuid
 
 
 ## Creates a deterministic UUIDv5 using a namespace in UUID format and a name as
@@ -81,19 +81,19 @@ static func v4_secure() -> UUID:
 ## UUID.v5(UUID.from_string(NAMESPACE_DNS), "www.example.com")
 ## [/codeblock]
 static func v5(namespace_uuid: UUID, name: String) -> UUID:
-	if namespace_uuid == null or name.is_empty():
-		return UUID.nil()
-	if _hashing.start(HashingContext.HASH_SHA1) != OK:
-		return UUID.nil()
-	if _hashing.update(namespace_uuid._uuid) != OK:
-		return UUID.nil()
-	if _hashing.update(name.to_utf8_buffer()) != OK:
-		return UUID.nil()
-	var uuid: UUID = UUID.new()
-	uuid._uuid = _hashing.finish().slice(0, _UUID_SIZE)
-	uuid._uuid[6] = (uuid._uuid[6] & 0x0f) | 0x50
-	uuid._uuid[8] = (uuid._uuid[8] & 0x3f) | 0x80
-	return uuid
+    if namespace_uuid == null or name.is_empty():
+        return UUID.nil()
+    if _hashing.start(HashingContext.HASH_SHA1) != OK:
+        return UUID.nil()
+    if _hashing.update(namespace_uuid._uuid) != OK:
+        return UUID.nil()
+    if _hashing.update(name.to_utf8_buffer()) != OK:
+        return UUID.nil()
+    var uuid: UUID = UUID.new()
+    uuid._uuid = _hashing.finish().slice(0, _UUID_SIZE)
+    uuid._uuid[6] = (uuid._uuid[6] & 0x0f) | 0x50
+    uuid._uuid[8] = (uuid._uuid[8] & 0x3f) | 0x80
+    return uuid
 
 
 ## Creates a UUIDv7 using pseudo-random numbers. If speed is a priority, this
@@ -103,20 +103,20 @@ static func v5(namespace_uuid: UUID, name: String) -> UUID:
 ## implemented and well-known Unix Epoch timestamp source, the number of
 ## milliseconds since midnight 1 Jan 1970 UTC, leap seconds excluded.
 static func v7() -> UUID:
-	var unix_ms: int = int(floor(Time.get_unix_time_from_system() * 1000.0))
-	var uuid: UUID = UUID.new()
-	uuid._uuid[0] = (unix_ms >> 40) & 0xff
-	uuid._uuid[1] = (unix_ms >> 32) & 0xff
-	uuid._uuid[2] = (unix_ms >> 24) & 0xff
-	uuid._uuid[3] = (unix_ms >> 16) & 0xff
-	uuid._uuid[4] = (unix_ms >> 8) & 0xff
-	uuid._uuid[5] = unix_ms & 0xff
-	uuid._uuid.encode_u16(6, randi() & 0xffff)
-	uuid._uuid.encode_u32(8, randi())
-	uuid._uuid.encode_u32(12, randi())
-	uuid._uuid[6] = (uuid._uuid[6] & 0x0f) | 0x70
-	uuid._uuid[8] = (uuid._uuid[8] & 0x3f) | 0x80
-	return uuid
+    var unix_ms: int = int(floor(Time.get_unix_time_from_system() * 1000.0))
+    var uuid: UUID = UUID.new()
+    uuid._uuid[0] = (unix_ms >> 40) & 0xff
+    uuid._uuid[1] = (unix_ms >> 32) & 0xff
+    uuid._uuid[2] = (unix_ms >> 24) & 0xff
+    uuid._uuid[3] = (unix_ms >> 16) & 0xff
+    uuid._uuid[4] = (unix_ms >> 8) & 0xff
+    uuid._uuid[5] = unix_ms & 0xff
+    uuid._uuid.encode_u16(6, randi() & 0xffff)
+    uuid._uuid.encode_u32(8, randi())
+    uuid._uuid.encode_u32(12, randi())
+    uuid._uuid[6] = (uuid._uuid[6] & 0x0f) | 0x70
+    uuid._uuid[8] = (uuid._uuid[8] & 0x3f) | 0x80
+    return uuid
 
 
 ## Creates a UUIDv7 using Godot's cryptographic functionalities. If
@@ -126,18 +126,18 @@ static func v7() -> UUID:
 ## implemented and well-known Unix Epoch timestamp source, the number of
 ## milliseconds since midnight 1 Jan 1970 UTC, leap seconds excluded.
 static func v7_secure() -> UUID:
-	var unix_ms: int = int(floor(Time.get_unix_time_from_system() * 1000.0))
-	var uuid: UUID = UUID.new()
-	uuid._uuid = _crypto.generate_random_bytes(_UUID_SIZE)
-	uuid._uuid[0] = (unix_ms >> 40) & 0xff
-	uuid._uuid[1] = (unix_ms >> 32) & 0xff
-	uuid._uuid[2] = (unix_ms >> 24) & 0xff
-	uuid._uuid[3] = (unix_ms >> 16) & 0xff
-	uuid._uuid[4] = (unix_ms >> 8) & 0xff
-	uuid._uuid[5] = unix_ms & 0xff
-	uuid._uuid[6] = (uuid._uuid[6] & 0x0f) | 0x70
-	uuid._uuid[8] = (uuid._uuid[8] & 0x3f) | 0x80
-	return uuid
+    var unix_ms: int = int(floor(Time.get_unix_time_from_system() * 1000.0))
+    var uuid: UUID = UUID.new()
+    uuid._uuid = _crypto.generate_random_bytes(_UUID_SIZE)
+    uuid._uuid[0] = (unix_ms >> 40) & 0xff
+    uuid._uuid[1] = (unix_ms >> 32) & 0xff
+    uuid._uuid[2] = (unix_ms >> 24) & 0xff
+    uuid._uuid[3] = (unix_ms >> 16) & 0xff
+    uuid._uuid[4] = (unix_ms >> 8) & 0xff
+    uuid._uuid[5] = unix_ms & 0xff
+    uuid._uuid[6] = (uuid._uuid[6] & 0x0f) | 0x70
+    uuid._uuid[8] = (uuid._uuid[8] & 0x3f) | 0x80
+    return uuid
 
 
 ## Creates a UUID from the given string if the format matches one of the
@@ -147,25 +147,25 @@ static func v7_secure() -> UUID:
 ## you want to create one of these, you should use [method UUID.nil] or
 ## [method UUID.max], respectively.
 static func from_string(string: String) -> UUID:
-	if _validation_regex.search(string) == null:
-		return UUID.nil()
-	var uuid: UUID = UUID.new()
-	uuid._uuid = string.replace("-", "").hex_decode()
-	return uuid
+    if _validation_regex.search(string) == null:
+        return UUID.nil()
+    var uuid: UUID = UUID.new()
+    uuid._uuid = string.replace("-", "").hex_decode()
+    return uuid
 
 
 ## Creates a Nil UUID (all bits are set to zero).[br]
 ## It looks like this: [code]00000000-0000-0000-0000-000000000000[/code]
 static func nil() -> UUID:
-	return UUID.new()
+    return UUID.new()
 
 
 ## Creates a Max UUID (all bits are set to one).[br]
 ## It looks like this: [code]ffffffff-ffff-ffff-ffff-ffffffffffff[/code]
 static func max() -> UUID:
-	var uuid: UUID = UUID.new()
-	uuid._uuid.fill(0xff)
-	return uuid
+    var uuid: UUID = UUID.new()
+    uuid._uuid.fill(0xff)
+    return uuid
 
 
 ## The given string is checked for its format. If it matches the format of one
@@ -173,7 +173,7 @@ static func max() -> UUID:
 ## [code]true[/code] is returned. If the format does not match that of a UUID,
 ## or if it is a Nil or Max UUID, [code]false[/code] is returned.
 static func is_string_valid(string: String) -> bool:
-	return _validation_regex.search(string) != null
+    return _validation_regex.search(string) != null
 
 
 ## Use this method to sort an array of UUIDs.
@@ -183,10 +183,10 @@ static func is_string_valid(string: String) -> bool:
 ## uuid_array.reverse()                    # descending order
 ## [/codeblock]
 static func sort_uuids(a: UUID, b: UUID) -> bool:
-	for i: int in range(_UUID_SIZE):
-		if a._uuid[i] != b._uuid[i]:
-			return a._uuid[i] < b._uuid[i]
-	return false
+    for i: int in range(_UUID_SIZE):
+        if a._uuid[i] != b._uuid[i]:
+            return a._uuid[i] < b._uuid[i]
+    return false
 
 
 ## [code]UUID.new()[/code] should not be used. It creates a Nil UUID. To intentionally create
@@ -194,19 +194,19 @@ static func sort_uuids(a: UUID, b: UUID) -> bool:
 ## To create a UUID of a specific version, use only the static methods, such as 
 ## [method UUID.v4], [method UUID.v5] or [method UUID.v7].
 func _init() -> void:
-	_uuid.resize(_UUID_SIZE)
+    _uuid.resize(_UUID_SIZE)
 
 
 ## Returns the UUID as a string.
 func _to_string() -> String:
-	return "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x" % Array(_uuid)
+    return "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x" % Array(_uuid)
 
 
 ## Returns the version of the UUID as an [code]int[/code].[br][br]
 ## RFC 9562: The version number is in the most significant 4 bits of octet 6
 ## (bits 48 through 51 of the UUID)
 func get_version() -> int:
-	return _uuid[6] >> 4
+    return _uuid[6] >> 4
 
 
 ## Checks whether the UUID is in the correct format. If it is valid, it returns
@@ -215,19 +215,19 @@ func get_version() -> int:
 ## However, if the [member UUID._uuid] value is modified directly, this behavior
 ## is no longer guaranteed.
 func is_valid() -> bool:
-	return _validation_regex.search(self.to_string()) != null
+    return _validation_regex.search(self.to_string()) != null
 
 
 ## Returns [code]true[/code] if the UUID is a Nil UUID, otherwise it returns
 ## [code]false[/code].
 func is_nil() -> bool:
-	return self.equals(UUID.nil())
+    return self.equals(UUID.nil())
 
 
 ## Returns [code]true[/code] if the UUID is a Max UUID, otherwise it returns
 ## [code]false[/code].
 func is_max() -> bool:
-	return self.equals(UUID.max())
+    return self.equals(UUID.max())
 
 
 ## Compares the UUID with the other given UUID to see if they are the same.
@@ -236,4 +236,4 @@ func is_max() -> bool:
 ## If the argument is [code]null[/code] or the content differs,
 ## [code]false[/code] is returned.
 func equals(other: UUID) -> bool:
-	return (other == self) or (other != null and _uuid == other._uuid)
+    return (other == self) or (other != null and _uuid == other._uuid)
