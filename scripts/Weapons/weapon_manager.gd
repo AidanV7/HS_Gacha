@@ -4,36 +4,42 @@ extends Node
 
 var weapon_data: Dictionary = {
 	"john_basic_hammer": {
+		"impact_vfx": "Impact",
 		"name": "Basic Hammer", "character": "John", "rarity": "Common",
 		"attack": 0, "critical": 0.0, "defense": 0, "dodge": 0.0,
 		"movement": 0, "range": 0, "ability": "none",
 		"description": "A reliable starting hammer."
 	},
 	"john_sword": {
-		"name": "Iron Sword", "character": "John", "rarity": "Common",
+		"impact_vfx": "Impact",
+		"name": "Reinforced Hammer", "character": "John", "rarity": "Common",
 		"attack": 8, "critical": 0.0, "defense": 0, "dodge": 0.0,
 		"movement": 0, "range": 0, "ability": "none",
-		"description": "A simple sword with a little extra damage."
+		"description": "A reinforced hammer that deals increased damage."
 	},
 	"john_dual_daggers": {
-		"name": "Dual Daggers", "character": "John", "rarity": "Uncommon",
+		"impact_vfx": "BloodImpact",
+		"name": "Swift Hammer", "character": "John", "rarity": "Uncommon",
 		"attack": 3, "critical": 8.0, "defense": 0, "dodge": 3.0,
 		"movement": 0, "range": 0, "ability": "none",
-		"description": "Fast blades with a higher critical chance."
+		"description": "A lighter hammer designed for quick, critical strikes."
 	},
 	"john_greatsword": {
-		"name": "Greatsword", "character": "John", "rarity": "Rare",
+		"impact_vfx": "BigHit",
+		"name": "War Hammer", "character": "John", "rarity": "Rare",
 		"attack": 20, "critical": 0.0, "defense": 2, "dodge": -2.0,
 		"movement": -1, "range": 0, "ability": "heavy_strike",
-		"description": "Special: Heavy Strike deals 75% extra damage."
+		"description": "A heavy war hammer. Special: Heavy Strike deals 75% extra damage."
 	},
 	"john_soul_hammer": {
+		"impact_vfx": "BloodImpact",
 		"name": "Soul Hammer", "character": "John", "rarity": "Epic",
 		"attack": 15, "critical": 10.0, "defense": 5, "dodge": 0.0,
 		"movement": 0, "range": 0, "ability": "life_steal",
 		"description": "Special: Life Steal restores 35% of damage dealt as health."
 	},
 	"rose_basic_wand": {
+		"impact_vfx": "Constellation",
 		"name": "Apprentice Focus", "character": "Rose", "rarity": "Common",
 		"attack": 0, "critical": 0.0, "defense": 0, "dodge": 0.0,
 		"movement": 0, "range": 0, "ability": "energy_bolt",
@@ -41,6 +47,7 @@ var weapon_data: Dictionary = {
 		"description": "A simple crystal focus that channels concentrated energy."
 	},
 	"rose_crystal_wand": {
+		"impact_vfx": "Constellation",
 		"name": "Prism Staff", "character": "Rose", "rarity": "Common",
 		"attack": 5, "critical": 2.0, "defense": 0, "dodge": 0.0,
 		"movement": 0, "range": 0, "ability": "quick_cast",
@@ -48,6 +55,7 @@ var weapon_data: Dictionary = {
 		"description": "A crystal staff that fires focused energy."
 	},
 	"rose_grimoire": {
+		"impact_vfx": "Magma",
 		"name": "Seismic Grimoire", "character": "Rose", "rarity": "Uncommon",
 		"attack": 3, "critical": 10.0, "defense": 0, "dodge": 0.0,
 		"movement": 0, "range": 0, "ability": "earth_spike",
@@ -55,6 +63,7 @@ var weapon_data: Dictionary = {
 		"description": "A heavy spellbook that calls stone from beneath the battlefield."
 	},
 	"rose_dark_tome": {
+		"impact_vfx": "EldenRing",
 		"name": "Cinder Codex", "character": "Rose", "rarity": "Rare",
 		"attack": 10, "critical": 5.0, "defense": 0, "dodge": 3.0,
 		"movement": 0, "range": 1, "ability": "fire_burst",
@@ -62,6 +71,7 @@ var weapon_data: Dictionary = {
 		"description": "A rare codex that releases a burst of fire."
 	},
 	"rose_void_staff": {
+		"impact_vfx": "Explosion2",
 		"name": "Inferno Staff", "character": "Rose", "rarity": "Epic",
 		"attack": 18, "critical": 8.0, "defense": 0, "dodge": 0.0,
 		"movement": 0, "range": 1, "ability": "fire_burst",
@@ -70,12 +80,14 @@ var weapon_data: Dictionary = {
 	},
 
 	"john_starforged_maul": {
+		"impact_vfx": "BigHit",
 		"name": "Starforged Maul", "character": "John", "rarity": "Legendary",
 		"attack": 25, "critical": 8.0, "defense": 4, "dodge": -2.0,
 		"movement": -1, "range": 0, "ability": "heavy_strike",
 		"description": "A massive weapon forged from a fallen star. Heavy Strike hits especially hard."
 	},
 	"rose_oracle_codex": {
+		"impact_vfx": "TheVortex",
 		"name": "Astral Conduit", "character": "Rose", "rarity": "Legendary",
 		"attack": 22, "critical": 12.0, "defense": 2, "dodge": 2.0,
 		"movement": 0, "range": 2, "ability": "energy_bolt",
@@ -92,21 +104,26 @@ const RARITY_CHANCES := [
 	{"rarity": "Legendary", "weight": 1}
 ]
 
-const BLUEPRINT_ROLL_COST := 50
+const BLUEPRINT_ROLL_COST := 30
 const CURRENCY_SYSTEM_VERSION := 2
 
 const CRAFTING_COSTS := {
-	"Common": 25,
-	"Uncommon": 50,
-	"Rare": 100,
-	"Epic": 200,
-	"Legendary": 400
+	"Common": 20,
+	"Uncommon": 35,
+	"Rare": 60,
+	"Epic": 100,
+	"Legendary": 150
 }
 
 # Enemy rewards. These can be balanced later without changing the systems.
 const BUILD_GRIST_PER_ENEMY := 10
-const BLUEPRINT_GRIST_PER_ENEMY := 2
-const CRAFTING_GRIST_PER_ENEMY := 5
+const BLUEPRINT_GRIST_PER_ENEMY := 8
+const CRAFTING_GRIST_PER_ENEMY := 12
+
+# Enemies in boss stages give larger rewards.
+const BOSS_BUILD_GRIST_PER_ENEMY := 10
+const BOSS_BLUEPRINT_GRIST_PER_ENEMY := 16
+const BOSS_CRAFTING_GRIST_PER_ENEMY := 24
 
 var build_grist: int = 0
 var blueprint_grist: int = 0
@@ -345,7 +362,8 @@ func get_weapon_bonuses(character: String) -> Dictionary:
 		"range": int(weapon.get("range", 0)),
 		"ability": str(weapon.get("ability", "none")),
 		"element": str(weapon.get("element", "none")),
-		"weapon_visual": str(weapon.get("weapon_visual", ""))
+		"weapon_visual": str(weapon.get("weapon_visual", "")),
+		"impact_vfx": str(weapon.get("impact_vfx", "Impact"))
 	}
 
 func get_inventory_for(character: String) -> Array[Dictionary]:

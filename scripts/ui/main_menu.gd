@@ -99,10 +99,19 @@ func _on_button_down(button: Button) -> void:
 	)
 
 func _on_button_up(button: Button) -> void:
-	if button.disabled:
+	# A button can emit button_up while the menu is being replaced.
+	# Do not query mouse position after this control leaves the scene tree.
+	if not is_instance_valid(button) or not button.is_inside_tree():
+		return
+	if button.disabled or not is_inside_tree():
 		return
 
-	if button.get_global_rect().has_point(get_global_mouse_position()):
+	var viewport := get_viewport()
+	if viewport == null:
+		return
+
+	var mouse_position: Vector2 = viewport.get_mouse_position()
+	if button.get_global_rect().has_point(mouse_position):
 		_on_button_hover(button)
 	else:
 		_on_button_exit(button)
@@ -112,6 +121,9 @@ func _animate_button(
 	target_scale: Vector2,
 	target_color: Color
 ) -> void:
+	if not is_instance_valid(button) or not button.is_inside_tree():
+		return
+
 	if button_tweens.has(button):
 		var old_tween: Tween = button_tweens[button]
 

@@ -139,6 +139,9 @@ func _on_hitbox_input_event(
 	event: InputEvent,
 	_shape_idx: int
 ) -> void:
+	if not is_inside_tree():
+		return
+
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			print("Furniture clicked: ", furniture_name)
@@ -148,15 +151,19 @@ func _on_hitbox_input_event(
 				push_warning("No function assigned to this furniture.")
 				return
 
-			if has_method(str(function)):
-				callv(str(function), [])
+			var function_name := str(function)
+			if has_method(function_name):
+				callv(function_name, [])
 			else:
-				push_error("Function does not exist: " + str(function))
+				push_error("Function does not exist on this furniture: " + function_name)
 
 
 func _on_alchemiter_clicked() -> void:
+	if not is_inside_tree():
+		return
+
 	var home_base := get_parent()
-	if home_base != null and home_base.has_method("_on_alchemiter_clicked"):
+	if is_instance_valid(home_base) and home_base.has_method("_on_alchemiter_clicked"):
 		home_base.call("_on_alchemiter_clicked")
 
 

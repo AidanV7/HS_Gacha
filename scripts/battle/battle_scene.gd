@@ -75,6 +75,8 @@ var selected_tile := Vector2i(-1, -1)
 
 var camera: Camera2D
 var ui_layer: CanvasLayer
+var background_layer: CanvasLayer
+var background_texture_rect: TextureRect
 
 var title_label: Label
 var info_label: Label
@@ -124,6 +126,8 @@ var is_first_battle_tutorial := false
 
 
 func _ready() -> void:
+	_create_battle_background()
+	set_zone_background(1)
 	_create_pause_menu()
 	_create_components()
 	_build_camera()
@@ -135,6 +139,8 @@ func _ready() -> void:
 
 		if not saved_data.is_empty():
 			restore_saved_battle(saved_data)
+			var restored_zone := clampi(int(stage_index / 4) + 1, 1, 5)
+			set_zone_background(restored_zone)
 			setup_complete = true
 			return
 
@@ -185,6 +191,68 @@ func _create_pause_menu() -> void:
 	pause_menu.process_mode = Node.PROCESS_MODE_ALWAYS
 	pause_layer.add_child(pause_menu)
 	pause_menu.hide()
+
+
+# Battle backgrounds
+
+func _create_battle_background() -> void:
+	background_layer = CanvasLayer.new()
+	background_layer.name = "BattleBackgroundLayer"
+	background_layer.layer = -1
+	add_child(background_layer)
+
+	background_texture_rect = TextureRect.new()
+	background_texture_rect.name = "ZoneBackground"
+	background_texture_rect.position = Vector2.ZERO
+	background_texture_rect.size = get_viewport().get_visible_rect().size
+	background_texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background_texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background_texture_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	background_layer.add_child(background_texture_rect)
+
+	get_viewport().size_changed.connect(_resize_battle_background)
+
+
+func _resize_battle_background() -> void:
+	if is_instance_valid(background_texture_rect):
+		background_texture_rect.position = Vector2.ZERO
+		background_texture_rect.size = get_viewport().get_visible_rect().size
+
+
+func set_zone_background(zone_number: int) -> void:
+	if not is_instance_valid(background_texture_rect):
+		push_error("Zone background TextureRect has not been created.")
+		return
+
+	var background_extensions := {
+		1: "jpg",
+		2: "jpg",
+		3: "png",
+		4: "png",
+		5: "png"
+	}
+
+	if not background_extensions.has(zone_number):
+		push_error("No background is configured for Zone " + str(zone_number))
+		return
+
+	var file_name := "Zone_%d.%s" % [zone_number, background_extensions[zone_number]]
+	var background_path := "res://Assests/environments/zone_%d/%s" % [zone_number, file_name]
+
+	if not ResourceLoader.exists(background_path):
+		push_error("Could not find zone background: " + background_path)
+		background_texture_rect.texture = null
+		return
+
+	var loaded_texture := load(background_path) as Texture2D
+	if loaded_texture == null:
+		push_error("Could not load zone background texture: " + background_path)
+		background_texture_rect.texture = null
+		return
+
+	background_texture_rect.texture = loaded_texture
+	background_texture_rect.show()
+	print("Loaded battle background: ", background_path)
 
 
 # Camera
@@ -297,6 +365,7 @@ func setup_stage(selected_stage: Variant) -> void:
 	# Every stage uses its zone's soundtrack, including the fourth stage.
 	# Zone 1 = stages 1-4, Zone 2 = stages 5-8, and so on.
 	var zone_number := clampi(int(stage_index / 4) + 1, 1, 5)
+	set_zone_background(zone_number)
 	MusicManager.play_zone_music(zone_number)
 
 	stage_completed = false
@@ -1241,7 +1310,8 @@ func update_interface() -> void:
 	if has_special:
 		special_button.text = get_weapon_ability_name().to_upper()
 		special_button.disabled = battle_over or not is_player_turn or player_attacked or special_used or get_adjacent_enemy_index() == -1
-	end_turn_button.disabled = battle_over or not is_player_turn
+	var combat_busy := is_instance_valid(combat) and bool(combat.get("turn_busy"))
+	end_turn_button.disabled = battle_over or not is_player_turn or combat_busy
 	stats_button.disabled = false
 	queue_redraw()
 

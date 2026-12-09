@@ -3,9 +3,6 @@ extends Node
 const NORMAL_ENEMY_XP := 25
 const BOSS_ENEMY_XP := 100
 const STAGE_CLEAR_XP := 50
-const BUILD_GRIST_PER_ENEMY := 10
-const BLUEPRINT_GRIST_PER_ENEMY := 2
-const CRAFTING_GRIST_PER_ENEMY := 5
 
 var battle: Node
 var turn_busy := false
@@ -51,6 +48,7 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 
 	turn_busy = true
 	battle.set("player_attacked", true)
+	_update_battle()
 
 	var board := _get_board()
 	var player_tile: Vector2i = battle.get("player_tile")
@@ -110,15 +108,24 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 		battle.call("_tutorial_action_completed", "attack")
 
 	if not selected_unit.is_alive():
+		var build_reward := WeaponManager.BUILD_GRIST_PER_ENEMY
+		var blueprint_reward := WeaponManager.BLUEPRINT_GRIST_PER_ENEMY
+		var crafting_reward := WeaponManager.CRAFTING_GRIST_PER_ENEMY
+
+		if bool(battle.get("is_boss_stage")):
+			build_reward = WeaponManager.BOSS_BUILD_GRIST_PER_ENEMY
+			blueprint_reward = WeaponManager.BOSS_BLUEPRINT_GRIST_PER_ENEMY
+			crafting_reward = WeaponManager.BOSS_CRAFTING_GRIST_PER_ENEMY
+
 		_set_message("You defeated %s! +%d Build, +%d Blueprint, +%d Crafting Grist." % [
 			selected_unit.display_name,
-			BUILD_GRIST_PER_ENEMY,
-			BLUEPRINT_GRIST_PER_ENEMY,
-			CRAFTING_GRIST_PER_ENEMY
+			build_reward,
+			blueprint_reward,
+			crafting_reward
 		])
-		WeaponManager.add_build_grist(BUILD_GRIST_PER_ENEMY)
-		WeaponManager.add_blueprint_grist(BLUEPRINT_GRIST_PER_ENEMY)
-		WeaponManager.add_crafting_grist(CRAFTING_GRIST_PER_ENEMY)
+		WeaponManager.add_build_grist(build_reward)
+		WeaponManager.add_blueprint_grist(blueprint_reward)
+		WeaponManager.add_crafting_grist(crafting_reward)
 
 		var xp_reward := BOSS_ENEMY_XP if bool(battle.get("is_boss_stage")) else NORMAL_ENEMY_XP
 		battle.call("_award_character_xp", xp_reward)
@@ -143,8 +150,9 @@ func attack(target_index: int = -1, use_special: bool = false) -> void:
 	if int(battle.call("_count_living_enemies")) == 0:
 		complete_stage()
 
-	_update_battle()
+	# Release the action lock before refreshing controls.
 	turn_busy = false
+	_update_battle()
 
 func enemy_turn() -> void:
 	if not _valid_battle():
@@ -280,8 +288,8 @@ func enemy_turn() -> void:
 		_set_message("The enemies advance. Your turn." if messages.is_empty() else " ".join(messages))
 		battle.call("_tutorial_action_completed", "end_turn")
 
-	_update_battle()
 	turn_busy = false
+	_update_battle()
 
 	# Clear the saved battle after a defeat.
 	if int(battle.get("player_health")) <= 0:

@@ -1,6 +1,5 @@
-extends CanvasLayer
 
-# Add as an Autoload named DevMenu. F1 opens this menu in debug builds only.
+extends CanvasLayer
 
 var panel: PanelContainer
 var status_label: Label
@@ -18,7 +17,7 @@ func _input(event: InputEvent) -> void:
 	if not OS.is_debug_build():
 		return
 
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F5:
 		menu_root.visible = not menu_root.visible
 		if menu_root.visible:
 			_update_totals()
@@ -56,7 +55,7 @@ func _build_menu() -> void:
 	layout.add_child(title)
 
 	var note := Label.new()
-	note.text = "DEBUG BUILD ONLY  •  F1 TO CLOSE"
+	note.text = "DEBUG BUILD ONLY  •  F5 TO CLOSE"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(note)
 
@@ -155,6 +154,7 @@ func _set_status(message: String) -> void:
 func _update_totals() -> void:
 	if not is_instance_valid(totals_label):
 		return
+
 	totals_label.text = "BUILD: %s   |   BLUEPRINT: %s   |   CRAFTING: %s" % [
 		_format_number(WeaponManager.build_grist),
 		_format_number(WeaponManager.blueprint_grist),

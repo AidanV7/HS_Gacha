@@ -4,6 +4,69 @@ const TILE_W := 64.0
 const TILE_H := 32.0
 const MOVE_SPEED := 140.0
 
+# Floor art is split into walkable ground, surface decoration, and hazards.
+# Zone 1 uses stone platforms with grass growing over the top.
+# Zone 5 uses stone platforms; lava is drawn only on blocked obstacle tiles.
+var base_floor_textures: Array[Texture2D] = []
+var floor_decoration_textures: Array[Texture2D] = []
+var lava_hazard_textures: Array[Texture2D] = []
+var loaded_floor_zone: int = -1
+
+const BASE_FLOOR_TEXTURES_BY_ZONE := {
+	1: [
+		"res://Assests/environments/zone_1/stone1.png",
+		"res://Assests/environments/zone_1/stone2.png",
+		"res://Assests/environments/zone_1/stone3.png",
+		"res://Assests/environments/zone_1/stone4.png"
+	],
+	2: [
+		"res://Assests/environments/zone_2/dirt1.png",
+		"res://Assests/environments/zone_2/dirt2.png",
+		"res://Assests/environments/zone_2/dirt3.png",
+		"res://Assests/environments/zone_2/dirt4.png"
+	],
+	3: [
+		"res://Assests/environments/zone_3/stone1.png",
+		"res://Assests/environments/zone_3/stone2.png",
+		"res://Assests/environments/zone_3/stone3.png",
+		"res://Assests/environments/zone_3/stone4.png"
+	],
+	4: [
+		"res://Assests/environments/zone_4/grass1.png",
+		"res://Assests/environments/zone_4/grass2.png",
+		"res://Assests/environments/zone_4/grass3.png",
+		"res://Assests/environments/zone_4/grass4.png",
+		"res://Assests/environments/zone_4/grass5.png",
+		"res://Assests/environments/zone_4/grass6.png",
+		"res://Assests/environments/zone_4/grass7.png",
+		"res://Assests/environments/zone_4/grass8.png",
+		"res://Assests/environments/zone_4/grass9.png",
+		"res://Assests/environments/zone_4/grass10.png"
+	],
+	5: [
+		"res://Assests/environments/zone_5/stone1.png",
+		"res://Assests/environments/zone_5/stone2.png",
+		"res://Assests/environments/zone_5/stone3.png",
+		"res://Assests/environments/zone_5/stone4.png"
+	]
+}
+
+const FLOOR_DECORATIONS_BY_ZONE := {
+	1: [
+		"res://Assests/environments/zone_1/7_floor(grass1).png",
+		"res://Assests/environments/zone_1/7_floor(grass2).png",
+		"res://Assests/environments/zone_1/7_floor(grass3).png"
+	]
+}
+
+const LAVA_HAZARD_TEXTURES := [
+	"res://Assests/environments/zone_5/7_floor(lava1).png",
+	"res://Assests/environments/zone_5/7_floor(lava2).png",
+	"res://Assests/environments/zone_5/7_floor(lava3).png",
+	"res://Assests/environments/zone_5/7_floor(lava4).png"
+]
+
+
 const CHARACTER_SPRITES := {
 	"john": "res://combat assets/sprites/frames/john.tres",
 	"rose": "res://combat assets/sprites/frames/rose.tres",
@@ -34,10 +97,17 @@ const CHARACTER_SCALES := {
 	"ogre": Vector2(0.5, 0.5),
 }
 
-# Set the paths to your effect scenes here.
-const VFX_SPRITES := {
-	"rose_explosion": "res://combat assets/sprites/frames/explosion.tres",
-	"fireball": "res://combat assets/sprites/frames/fireball.tres",
+# Each folder points to the numbered PNG frames for the 60 FPS version.
+const VFX_FRAME_FOLDERS := {
+	"BigHit": "res://Assests/vfx/Effect_BigHit/60fps/Frames/Effect_BigHit_1",
+	"BloodImpact": "res://Assests/vfx/Effect_BloodImpact/60fps/Frames/Effect_BloodImpact_1",
+	"Constellation": "res://Assests/vfx/Effect_Constellation/60fps/Frames/Effect_Constellation_1",
+	"EldenRing": "res://Assests/vfx/Effect_EldenRing/60fps/Frames/Effect_EldenRing_1",
+	"Explosion2": "res://Assests/vfx/Effect_Explosion2/60fps/Frames/Effect_Explosion2_1",
+	"Impact": "res://Assests/vfx/Effect_Impact/60fps/Frames/Effect_Impact_1",
+	"Magma": "res://Assests/vfx/Effect_Magma/60fps/Frames/Effect_Magma_1",
+	"TheVortex": "res://Assests/vfx/Effect_TheVortex/60fps/Frames/Effect_TheVortex_1",
+	"Worm": "res://Assests/vfx/Effect_Worm/60fps/Frames/Effect_Worm_1",
 }
 
 # Copy the supplied MP3 files into res://audio/sfx/combat/ using these names.
@@ -591,54 +661,195 @@ func _draw() -> void:
 	if not is_instance_valid(battle):
 		return
 
-	var background: Color = battle.get("background_color")
+	# The zone artwork is drawn behind this board by battle_scene.gd.
+	# Do not draw an opaque background rectangle here, or it will cover the artwork.
 
-	draw_rect(
-		Rect2(Vector2(-5000, -5000), Vector2(10000, 10000)),
-		background
-	)
-
+	# Ambient color pools behind the battlefield.
+	draw_circle(Vector2(-170, -85), 330.0, Color(0.34, 0.12, 0.38, 0.075))
+	draw_circle(Vector2(190, 110), 280.0, Color(0.12, 0.28, 0.32, 0.055))
 	draw_board_tiles()
+	draw_board_edge()
 	draw_action_highlights()
 	draw_obstacles()
 	draw_characters()
+
+func _load_texture_list(paths: Array) -> Array[Texture2D]:
+	var loaded: Array[Texture2D] = []
+	for path in paths:
+		if ResourceLoader.exists(str(path)):
+			var texture := load(str(path)) as Texture2D
+			if texture != null:
+				loaded.append(texture)
+		else:
+			push_warning("Missing environment texture: " + str(path))
+	return loaded
+
+
+func load_floor_textures() -> void:
+	var stage_index := int(battle.get("stage_index"))
+	var zone_number := clampi(int(stage_index / 4) + 1, 1, 5)
+
+	if loaded_floor_zone == zone_number and not base_floor_textures.is_empty():
+		return
+
+	loaded_floor_zone = zone_number
+	base_floor_textures.clear()
+	floor_decoration_textures.clear()
+	lava_hazard_textures.clear()
+
+	base_floor_textures = _load_texture_list(
+		BASE_FLOOR_TEXTURES_BY_ZONE.get(zone_number, [])
+	)
+	floor_decoration_textures = _load_texture_list(
+		FLOOR_DECORATIONS_BY_ZONE.get(zone_number, [])
+	)
+
+	if zone_number == 5:
+		lava_hazard_textures = _load_texture_list(LAVA_HAZARD_TEXTURES)
+
+	if base_floor_textures.is_empty():
+		push_warning("No base floor textures loaded for zone %d." % zone_number)
+
+
+func _get_stable_texture(textures: Array[Texture2D], tile: Vector2i, salt: int = 0) -> Texture2D:
+	if textures.is_empty():
+		return null
+
+	var seed_value := int(battle.get("map_seed"))
+	var index_value := absi(
+		seed_value + tile.x * 92821 + tile.y * 68917 + tile.x * tile.y * 313 + salt
+	) % textures.size()
+	return textures[index_value]
+
+
+func _draw_floor_sprite(texture: Texture2D, tile: Vector2i, is_surface_overlay: bool = false) -> void:
+	if texture == null:
+		return
+
+	var center := tile_center(tile)
+	var texture_width := TILE_W
+	var destination_size: Vector2
+	var sprite_position: Vector2
+
+	if is_surface_overlay:
+		# Surface overlays have transparent padding around the visible art.
+		# Draw the visible diamond to the exact board-cell size instead of
+		# scaling the entire 287x199 canvas into the cell.
+		var source_rect := _get_texture_content_rect(texture)
+		var destination_rect := Rect2(
+			center.x - TILE_W * 0.5,
+			center.y - TILE_H * 0.5,
+			TILE_W,
+			TILE_H
+		)
+		draw_texture_rect_region(texture, destination_rect, source_rect)
+		return
+	else:
+		# Platform tiles retain a small visible side wall below the top face.
+		var platform_height := TILE_H * 1.5
+		destination_size = Vector2(texture_width, platform_height)
+		sprite_position = Vector2(
+			center.x - texture_width * 0.5,
+			center.y - TILE_H * 0.5
+		)
+
+	draw_texture_rect(texture, Rect2(sprite_position, destination_size), false)
+
+
+func _get_texture_content_rect(texture: Texture2D) -> Rect2:
+	var image := texture.get_image()
+	if image == null:
+		return Rect2(Vector2.ZERO, texture.get_size())
+
+	var used_rect := image.get_used_rect()
+	if used_rect.size.x <= 0 or used_rect.size.y <= 0:
+		return Rect2(Vector2.ZERO, texture.get_size())
+
+	return Rect2(used_rect.position, used_rect.size)
+
 
 func draw_board_tiles() -> void:
 	var map_columns := int(battle.get("map_columns"))
 	var map_rows := int(battle.get("map_rows"))
 	var valid_tiles: Dictionary = battle.get("valid_tiles")
 	var selected_tile: Vector2i = battle.get("selected_tile")
-
-	var tile_color: Color = battle.get("tile_color")
-	var alternate_color: Color = battle.get("alternate_tile_color")
 	var grid_color: Color = battle.get("grid_color")
+
+	load_floor_textures()
 
 	for y in range(map_rows):
 		for x in range(map_columns):
 			var tile := Vector2i(x, y)
-
 			if not valid_tiles.has(tile):
 				continue
 
 			var points := tile_polygon(tile)
-			var color := tile_color if (x + y) % 2 == 0 else alternate_color
+			var shadow_points := PackedVector2Array()
+			for point in points:
+				shadow_points.append(point + Vector2(0, 5))
+			draw_colored_polygon(shadow_points, Color(0.025, 0.012, 0.04, 0.40))
+
+			var base_texture := _get_stable_texture(base_floor_textures, tile)
+			if base_texture != null:
+				_draw_floor_sprite(base_texture, tile)
+			else:
+				var tile_color: Color = battle.get("tile_color")
+				var alternate_color: Color = battle.get("alternate_tile_color")
+				draw_colored_polygon(
+					points,
+					tile_color if (x + y) % 2 == 0 else alternate_color
+				)
+
+			# Zone 1 grass assets are transparent overlays, not complete floor tiles.
+			if loaded_floor_zone == 1 and not floor_decoration_textures.is_empty():
+				var grass_roll := absi(
+					int(battle.get("map_seed")) + x * 37 + y * 71 + x * y * 11
+				) % 100
+				if grass_roll < 82:
+					var grass_texture := _get_stable_texture(
+						floor_decoration_textures,
+						tile,
+						173
+					)
+					_draw_floor_sprite(grass_texture, tile, true)
 
 			if tile == selected_tile:
-				color = Color("#88783f")
+				draw_colored_polygon(points, Color(0.95, 0.72, 0.30, 0.22))
 
-			draw_colored_polygon(points, color)
-
+			var inset := PackedVector2Array()
+			for point in points:
+				inset.append(point.lerp(tile_center(tile), 0.13))
 			draw_polyline(
-				PackedVector2Array([
-					points[0],
-					points[1],
-					points[2],
-					points[3],
-					points[0]
-				]),
-				grid_color,
-				1.0
+				PackedVector2Array([inset[0], inset[1], inset[2], inset[3], inset[0]]),
+				Color(grid_color.r, grid_color.g, grid_color.b, 0.18),
+				0.8
 			)
+			draw_polyline(
+				PackedVector2Array([points[0], points[1], points[2], points[3], points[0]]),
+				Color(grid_color.r, grid_color.g, grid_color.b, 0.48),
+				0.9
+			)
+
+func draw_board_edge() -> void:
+	var valid_tiles: Dictionary = battle.get("valid_tiles")
+	var edge_color := Color("#c18ba9", 0.55)
+	var edge_points := PackedVector2Array()
+	for value in valid_tiles.keys():
+		var tile: Vector2i = value
+		var neighbors := [
+			Vector2i(tile.x + 1, tile.y),
+			Vector2i(tile.x - 1, tile.y),
+			Vector2i(tile.x, tile.y + 1),
+			Vector2i(tile.x, tile.y - 1)
+		]
+		for neighbor in neighbors:
+			if not valid_tiles.has(neighbor):
+				var center := tile_center(tile)
+				var next_center := tile_center(neighbor)
+				edge_points.append(center.lerp(next_center, 0.5))
+	for point in edge_points:
+		draw_circle(point, 2.0, edge_color)
+
 
 func draw_action_highlights() -> void:
 	if not is_instance_valid(battle):
@@ -725,10 +936,21 @@ func draw_obstacles() -> void:
 	for tile in obstacles:
 		var center := tile_center(tile)
 		var points := tile_polygon(tile)
+		var style := int(obstacle_styles.get(tile, 0))
+
+		# Zone 5 lava is drawn only on blocked obstacle cells.
+		if loaded_floor_zone == 5 and not lava_hazard_textures.is_empty():
+			var lava_texture := _get_stable_texture(
+				lava_hazard_textures,
+				tile,
+				991
+			)
+			_draw_floor_sprite(lava_texture, tile, true)
+			# The lava texture already contains its own dark edge. Do not add
+			# another outline; that makes the hazard look like a tiny inset plate.
+			continue
 
 		draw_colored_polygon(points, obstacle_color)
-
-		var style := int(obstacle_styles.get(tile, 0))
 
 		if terrain == "forest":
 			draw_colored_polygon(
@@ -786,6 +1008,9 @@ func draw_characters() -> void:
 	)
 	var player_is_active := bool(battle.get("is_player_turn"))
 
+	# Shadows stay at the tile position while the sprite moves above them.
+	draw_ground_shadow(player_center, 1.0)
+
 	draw_character_at(
 		player_center,
 		Color("#62d6d0"),
@@ -806,10 +1031,14 @@ func draw_characters() -> void:
 
 		if unit != null and unit.is_alive():
 			var has_enemy_sprite := _get_sprite_frames(unit.display_name) != null
-			var enemy_center: Vector2 = tile_center(enemy["tile"])
+			var enemy_tile: Vector2i = enemy["tile"]
+			var enemy_ground := tile_center(enemy_tile)
+			var enemy_center: Vector2 = enemy_ground
 			if has_enemy_sprite and enemy_sprites.has(unit) and is_instance_valid(enemy_sprites[unit]):
 				var enemy_sprite: AnimatedSprite2D = enemy_sprites[unit]
 				enemy_center = enemy_sprite.position
+
+			draw_ground_shadow(enemy_center, _get_ground_shadow_scale(unit.display_name))
 
 			draw_character_at(
 				enemy_center,
@@ -843,6 +1072,31 @@ func draw_character(
 		draw_placeholder
 	)
 
+func draw_ground_shadow(ground_position: Vector2, shadow_scale: float = 1.0) -> void:
+	var shadow_center := ground_position + Vector2(0.0, 3.0)
+	var outer_points := PackedVector2Array()
+	var inner_points := PackedVector2Array()
+
+	for i in range(20):
+		var angle := TAU * float(i) / 20.0
+		outer_points.append(
+			shadow_center + Vector2(cos(angle) * 17.0, sin(angle) * 5.5) * shadow_scale
+		)
+		inner_points.append(
+			shadow_center + Vector2(cos(angle) * 11.0, sin(angle) * 3.5) * shadow_scale
+		)
+
+	draw_colored_polygon(outer_points, Color(0.015, 0.012, 0.025, 0.34))
+	draw_colored_polygon(inner_points, Color(0.01, 0.008, 0.018, 0.28))
+
+
+func _get_ground_shadow_scale(unit_name: String) -> float:
+	var key := unit_name.strip_edges().to_lower()
+	if key in ["lusus brute", "ogre", "basilisk"]:
+		return 1.25
+	return 1.0
+
+
 func draw_character_at(
 	center: Vector2,
 	character_color: Color,
@@ -853,16 +1107,6 @@ func draw_character_at(
 	is_active: bool,
 	draw_placeholder: bool = true
 ) -> void:
-	draw_colored_polygon(
-		PackedVector2Array([
-			center + Vector2(-19, 0),
-			center + Vector2(0, 9),
-			center + Vector2(19, 0),
-			center + Vector2(0, -9)
-		]),
-		Color("#111019")
-	)
-
 	# Highlight the active unit.
 	if is_active:
 		draw_arc(
@@ -1023,7 +1267,14 @@ func _apply_sprite_frames(sprite: AnimatedSprite2D, frames: SpriteFrames, unit_n
 
 	var tex := frames.get_frame_texture(anim_name, 0)
 	if tex != null:
-		sprite.offset = Vector2(0, -tex.get_height() * 0.5)
+		# Keep the node origin at the tile's ground point.
+		# The small extra offset helps account for transparent space under the feet.
+		sprite.offset = Vector2(0.0, -tex.get_height() * 0.5 + 8.0)
+
+		# The player artwork has more transparent space around the feet than
+		# the enemy sprites, so lower only John/Rose without changing enemies.
+		if key in ["john", "rose"]:
+			sprite.offset.y += 10.0
 
 	sprite.play(anim_name)
 
@@ -1135,28 +1386,48 @@ func play_unit_animation(target: Variant, anim_name: String) -> void:
 	queue_redraw()
 
 func _get_vfx_frames(vfx_key: String) -> SpriteFrames:
-	if vfx_key == "" or not VFX_SPRITES.has(vfx_key):
+	if vfx_key == "" or not VFX_FRAME_FOLDERS.has(vfx_key):
 		return null
 
-	var path: String = VFX_SPRITES[vfx_key]
-	if path == "":
-		push_warning("VFX path is blank in VFX_SPRITES for: " + vfx_key)
+	var folder_path := str(VFX_FRAME_FOLDERS[vfx_key])
+	if loaded_vfx.has(folder_path):
+		return loaded_vfx[folder_path] as SpriteFrames
+
+	var directory := DirAccess.open(folder_path)
+	if directory == null:
+		push_warning("VFX frame folder not found: " + folder_path)
+		loaded_vfx[folder_path] = null
 		return null
 
-	if not loaded_vfx.has(path):
-		if ResourceLoader.exists(path):
-			var res := load(path) as SpriteFrames
-			if res == null:
-				push_warning("VFX file is not a SpriteFrames resource: " + path)
-				loaded_vfx[path] = null
-			else:
-				loaded_vfx[path] = res
-		else:
-			push_warning("VFX file not found: " + path)
-			loaded_vfx[path] = null
+	var file_names := directory.get_files()
+	file_names.sort()
 
-	var cached: SpriteFrames = loaded_vfx[path]
-	return cached
+	var frames := SpriteFrames.new()
+	frames.add_animation("play")
+	frames.set_animation_speed("play", 60.0)
+	frames.set_animation_loop("play", false)
+
+	var frame_count := 0
+	for file_name in file_names:
+		if not file_name.to_lower().ends_with(".png"):
+			continue
+
+		var frame_path := folder_path.path_join(file_name)
+		var texture := load(frame_path) as Texture2D
+		if texture == null:
+			push_warning("Could not load VFX frame: " + frame_path)
+			continue
+
+		frames.add_frame("play", texture)
+		frame_count += 1
+
+	if frame_count == 0:
+		push_warning("No PNG frames found in VFX folder: " + folder_path)
+		loaded_vfx[folder_path] = null
+		return null
+
+	loaded_vfx[folder_path] = frames
+	return frames
 
 func _pick_vfx_animation(frames: SpriteFrames, preferred: String = "play") -> String:
 	if frames.has_animation(preferred) and frames.get_frame_count(preferred) > 0:
@@ -1305,7 +1576,35 @@ func play_attack_sequence(
 ) -> void:
 	var attacker_key := _get_unit_name(attacker).strip_edges().to_lower()
 	var is_rose := attacker_key == "rose"
+	var is_player_weapon_user := attacker_key in ["john", "rose"]
 	var rose_element := _get_rose_weapon_element() if is_rose else ""
+
+	# John and Rose use the VFX assigned to their currently equipped weapon.
+	# Enemy attacks continue through the existing enemy-specific logic below.
+	if is_player_weapon_user:
+		var character_name := "Rose" if is_rose else "John"
+		var equipped_weapon: Dictionary = WeaponManager.get_equipped_weapon(character_name)
+		var weapon_vfx := str(equipped_weapon.get("impact_vfx", "Impact"))
+		var weapon_scale: Vector2 = equipped_weapon.get("vfx_scale", Vector2.ONE)
+		var defender_center := _get_unit_visual_center(defender, to_tile)
+
+		await play_unit_animation(attacker, "attack")
+
+		# Play the selected weapon effect at the hit location. These supplied
+		# animations are impact effects, so they should not travel as projectiles.
+		var weapon_frames := _get_vfx_frames(weapon_vfx)
+		if weapon_frames != null:
+			spawn_oneshot_frames(
+				weapon_frames,
+				defender_center + Vector2(0.0, -18.0),
+				weapon_scale
+			)
+
+		if is_rose:
+			_play_rose_element_impact(rose_element, powerful_sound)
+		else:
+			_play_player_attack_sound(play_player_sound, powerful_sound)
+		return
 
 	if attacker_key in ["imp", "archer-kind"]:
 		_play_attack_audio("monster")

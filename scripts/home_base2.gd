@@ -44,6 +44,7 @@ func _ready() -> void:
 
 	update_occupied_slots()
 	_create_tutorial_manager()
+	call_deferred("_start_home_base_tutorial")
 
 
 func _input(event: InputEvent) -> void:
@@ -92,10 +93,46 @@ func _unhandled_input(event: InputEvent) -> void:
 		):
 			_begin_revision()
 			get_viewport().set_input_as_handled()
+		elif state == StatesEnum.IDLE and not menu_open:
+			if _try_click_furniture():
+				get_viewport().set_input_as_handled()
 	else:
 		if state == StatesEnum.REVISING and is_dragging:
 			_finish_revision_drag()
 			get_viewport().set_input_as_handled()
+
+
+func _try_click_furniture() -> bool:
+	if menu_open or state != StatesEnum.IDLE:
+		return false
+
+	if is_instance_valid(tutorial_manager) and tutorial_manager.is_tutorial_active():
+		return false
+
+	var clicked_tile := map.local_to_map(map.get_local_mouse_position())
+
+	# Check the most recently placed furniture first.
+	for index in range(furniture_list.size() - 1, -1, -1):
+		var piece := furniture_list[index]
+		if not is_instance_valid(piece):
+			continue
+
+		piece.update_occupied_tiles()
+		if clicked_tile not in piece.occupied_tiles:
+			continue
+
+		match _get_furniture_interaction_type(piece):
+			"alchemiter":
+				_on_alchemiter_clicked()
+			"door", "stage_select":
+				_open_level_select()
+			_:
+				home_ui.get_node("Status").override(
+					"%s" % piece.furniture_name.to_upper()
+				)
+		return true
+
+	return false
 
 
 func _process(_delta: float) -> void:
@@ -141,31 +178,45 @@ func _create_tutorial_manager() -> void:
 	add_child(tutorial_manager)
 
 
+func _start_home_base_tutorial() -> void:
+	if not is_instance_valid(tutorial_manager):
+		return
+
+	if not tutorial_manager.is_completed("home_base"):
+		tutorial_manager.start_tutorial("home_base")
+
+
 func _get_furniture_interaction_type(piece: Furniture) -> String:
 	var furniture_id := piece.furniture_id.to_lower()
 	var furniture_function := str(piece.function).to_lower()
 	var furniture_name := piece.furniture_name.to_lower()
-	if furniture_id.contains("alchemiter") or furniture_function.contains("alchemiter") or furniture_name.contains("alchemiter"):
+	var search_text := furniture_id + " " + furniture_function + " " + furniture_name
+
+	if search_text.contains("alchemiter") or search_text.contains("strife deck"):
 		return "alchemiter"
-	if furniture_id.contains("door") or furniture_function.contains("door") or furniture_name.contains("door"):
-		return "door"
+	if search_text.contains("door") or search_text.contains("mission board") or search_text.contains("stage board"):
+		return "stage_select"
+	if search_text.contains("weapon cache") or search_text.contains("weapon storage") or search_text.contains("inventory"):
+		return "weapon_cache"
+
 	return ""
 
 
 func _on_alchemiter_clicked() -> void:
 	if menu_open or state != StatesEnum.IDLE:
 		return
-	if tutorial_manager != null and bool(tutorial_manager.get("tutorial_active")):
-		return
 
-	var steps: Array[String] = [
-		"The Alchemiter is where you discover weapon blueprints. Click it whenever you want to use it.",
-		"Blueprint Grist pays for rolls. A roll unlocks a blueprint, but does not give you the weapon. Open Weapon Forge to spend Crafting Grist and build it."
-	]
-	if tutorial_manager != null and not tutorial_manager.is_completed("alchemiter_intro"):
-		tutorial_manager.start_tutorial("alchemiter_intro", "THE ALCHEMITER", steps, _open_gacha_menu)
-	else:
-		_open_gacha_menu()
+	if is_instance_valid(tutorial_manager):
+		if tutorial_manager.is_tutorial_active():
+			return
+
+		# Show the rolling tutorial the first time the Alchemiter is used.
+		# The player can click the Alchemiter again after finishing it.
+		if not tutorial_manager.is_completed("rolling"):
+			tutorial_manager.start_tutorial("rolling")
+			return
+
+	_open_gacha_menu()
 
 
 func _on_gacha_menu_closed() -> void:
