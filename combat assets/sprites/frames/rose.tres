@@ -117,13 +117,13 @@ region = Rect2(1120, 240, 224, 240)
 [resource]
 animations = [{
 "frames": [{
-"duration": 1.0,
+"duration": 1.25,
 "texture": SubResource("AtlasTexture_x45j3")
 }, {
-"duration": 1.0,
+"duration": 1.25,
 "texture": SubResource("AtlasTexture_w2duo")
 }, {
-"duration": 1.0,
+"duration": 1.5,
 "texture": SubResource("AtlasTexture_4rgk2")
 }, {
 "duration": 1.0,
@@ -181,16 +181,16 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_4c44n")
 }, {
-"duration": 1.0,
+"duration": 0.5,
 "texture": SubResource("AtlasTexture_4u6nl")
 }, {
-"duration": 1.0,
+"duration": 0.5,
 "texture": SubResource("AtlasTexture_w0iyf")
 }, {
-"duration": 1.0,
+"duration": 0.5,
 "texture": SubResource("AtlasTexture_vlwtm")
 }, {
-"duration": 1.0,
+"duration": 0.5,
 "texture": SubResource("AtlasTexture_ch8sc")
 }],
 "loop": 1,

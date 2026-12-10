@@ -5,16 +5,16 @@ signal cancelled
 
 
 func _on_accept_button_pressed() -> void:
-    confirmed.emit()
+	confirmed.emit()
 
 
 func _on_decline_button_pressed() -> void:
-    cancelled.emit()
+	cancelled.emit()
 
 
 func _on_accept_button_button_up() -> void:
-    pass
+	pass
 
 
 func _on_decline_button_button_up() -> void:
-    pass
+	pass

@@ -10,21 +10,21 @@ var move_range: int = 1
 var attack_range: int = 1
 
 func setup(
-    enemy_name: String,
-    starting_health: int,
-    damage: int,
-    movement: int,
-    reach: int
+	enemy_name: String,
+	starting_health: int,
+	damage: int,
+	movement: int,
+	reach: int
 ) -> void:
-    display_name = enemy_name
-    max_health = starting_health
-    health = starting_health
-    attack_damage = damage
-    move_range = movement
-    attack_range = reach
+	display_name = enemy_name
+	max_health = starting_health
+	health = starting_health
+	attack_damage = damage
+	move_range = movement
+	attack_range = reach
 
 func take_damage(amount: int) -> void:
-    health = maxi(0, health - amount)
+	health = maxi(0, health - amount)
 
 func is_alive() -> bool:
-    return health > 0
+	return health > 0
